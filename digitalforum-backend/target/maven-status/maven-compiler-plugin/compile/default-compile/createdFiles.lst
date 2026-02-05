@@ -1,0 +1,6 @@
+com\example\digitalforum\config\CorsConfig.class
+com\example\digitalforum\repository\UserRepository.class
+com\example\digitalforum\service\UserService.class
+com\example\digitalforum\controller\UserController.class
+com\example\digitalforum\DigitalforumApplication.class
+com\example\digitalforum\entity\User.class

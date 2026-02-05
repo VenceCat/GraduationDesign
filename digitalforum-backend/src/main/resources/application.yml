@@ -1,0 +1,27 @@
+server:
+  port: 8088
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/digital_forum?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  
+  # 新增：文件上传配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 2MB      # 单个文件最大2MB
+      max-request-size: 10MB  # 整个请求最大10MB
+
+# 新增：头像存储路径配置（与UserController中的@Value对应）
+file:
+  upload-dir: ./uploads/avatars
+  # Windows绝对路径示例（如需使用，注释掉上一行，取消下面这行注释）：
+  # upload-dir: C:/Users/你的用户名/Desktop/digitalforum/uploads/avatars
