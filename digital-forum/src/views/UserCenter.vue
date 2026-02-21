@@ -8,7 +8,10 @@
           <div class="avatar-badge" title="已认证">✓</div>
         </div>
         <div class="user-info">
-          <h1 class="username">{{ user?.username || '用户' }}</h1>
+          <h1 class="username">
+            {{ user?.username || '用户' }}
+            <span v-if="userLevel" class="level-badge">{{ userLevel.level }}</span>
+          </h1>
           <p class="email">{{ user?.email || '未设置邮箱' }}</p>
           <p class="join-date">📅 加入于 {{ formatDate(user?.createdAt) }}</p>
         </div>
@@ -93,6 +96,27 @@
                   <button class="action-icon-btn delete" @click.stop="deletePost(post.id)" title="删除">
                     🗑️
                   </button>
+                </div>
+              </div>
+            </TransitionGroup>
+          </div>
+
+          <!-- 浏览历史 -->
+          <div v-else-if="currentTab === 'history'" class="content-list">
+            <div v-if="history.length === 0" class="empty-state">
+              <div class="empty-illustration">🕐</div>
+              <h3>暂无浏览记录</h3>
+              <p>浏览帖子后会在这里显示</p>
+            </div>
+            <TransitionGroup name="list" tag="div" class="post-list">
+              <div v-for="post in history" :key="post.id" class="post-item" @click="goToDetail(post.id)">
+                <div class="post-main">
+                  <h3 class="post-title">{{ post.title }}</h3>
+                  <div class="post-meta">
+                    <span class="meta-tag category">{{ post.categoryName }}</span>
+                    <span class="meta-dot">·</span>
+                    <span class="meta-time">{{ formatTime(post.createdAt) }}</span>
+                  </div>
                 </div>
               </div>
             </TransitionGroup>
@@ -241,7 +265,7 @@
 import { getUserInfo, updateUser, uploadAvatar } from '@/api'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { getPosts, deletePost as deletePostApi, getUserFavorites, unfavoritePost } from '@/api'
+import { getPosts, deletePost as deletePostApi, getUserFavorites, unfavoritePost, getUserHistory, getUserLevel } from '@/api'
 
 const router = useRouter()
 
@@ -249,6 +273,8 @@ const router = useRouter()
 const loading = ref(false)
 const myPosts = ref([])
 const favorites = ref([])
+const history = ref([])
+const userLevel = ref(null)
 const currentTab = ref('posts')
 const showEditModal = ref(false)
 const defaultAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'
@@ -358,7 +384,8 @@ const closeSuccessAndRefresh = () => {
 // 标签配置
 const tabs = computed(() => [
   { key: 'posts', label: '我的发布', icon: '📝', count: myPosts.value.length },
-  { key: 'favorites', label: '我的收藏', icon: '⭐', count: favorites.value.length }
+  { key: 'favorites', label: '我的收藏', icon: '⭐', count: favorites.value.length },
+  { key: 'history', label: '浏览历史', icon: '🕐', count: history.value.length }
 ])
 
 // 用户信息计算属性
@@ -413,8 +440,29 @@ const loadFavorites = async () => {
     }
   } catch (error) {
     console.error('加载收藏失败', error)
-    // 模拟数据 Fallback
     favorites.value = []
+  }
+}
+
+const loadHistory = async () => {
+  try {
+    const res = await getUserHistory(user.value.id)
+    if (res.data.code === 200) {
+      history.value = res.data.data
+    }
+  } catch (error) {
+    console.error('加载历史失败', error)
+  }
+}
+
+const loadLevel = async () => {
+  try {
+    const res = await getUserLevel(user.value.id)
+    if (res.data.code === 200) {
+      userLevel.value = res.data.data
+    }
+  } catch (error) {
+    console.error('加载等级失败', error)
   }
 }
 
@@ -520,6 +568,8 @@ onMounted(() => {
   }
   loadMyPosts()
   loadFavorites()
+  loadHistory()
+  loadLevel()
 })
 </script>
 
@@ -610,6 +660,20 @@ onMounted(() => {
   color: #1e293b;
   margin-bottom: 6px;
   letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.level-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  background: #e8f4fd;
+  color: #1a73e8;
+  letter-spacing: 0;
 }
 
 .email {

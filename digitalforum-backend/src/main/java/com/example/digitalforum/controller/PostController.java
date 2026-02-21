@@ -1,6 +1,7 @@
 package com.example.digitalforum.controller;
 
 import com.example.digitalforum.entity.Post;
+import com.example.digitalforum.service.BrowseHistoryService;
 import com.example.digitalforum.service.PostService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +22,10 @@ import java.util.UUID;
 public class PostController {
 
     @Autowired
-    private PostService postService; // 建议放在最上面
+    private PostService postService;
+
+    @Autowired
+    private BrowseHistoryService browseHistoryService;
 
     @Value("${file.post-image-dir:./uploads/post-images}")
     private String postImageDir;
@@ -80,13 +84,16 @@ public class PostController {
 
     // 根据ID获取帖子详情
     @GetMapping("/posts/{id}")
-    public Map<String, Object> getPostById(@PathVariable Long id) {
+    public Map<String, Object> getPostById(@PathVariable Long id,
+                                           @RequestParam(required = false) Long userId) {
         Map<String, Object> result = new HashMap<>();
         Optional<Post> postOpt = postService.getPostById(id);
 
         if (postOpt.isPresent()) {
-            // 增加浏览量
             postService.incrementViewCount(id);
+            if (userId != null) {
+                browseHistoryService.record(userId, id);
+            }
             result.put("code", 200);
             result.put("data", postOpt.get());
         } else {
@@ -113,6 +120,19 @@ public class PostController {
             @PathVariable String subcategory) {
         Map<String, Object> result = new HashMap<>();
         List<Post> posts = postService.getPostsByCategoryAndSubcategory(category, subcategory);
+        result.put("code", 200);
+        result.put("data", posts);
+        return result;
+    }
+
+    // 根据分类、子分类和型号获取帖子
+    @GetMapping("/posts/category/{category}/subcategory/{subcategory}/model/{model}")
+    public Map<String, Object> getPostsByModel(
+            @PathVariable String category,
+            @PathVariable String subcategory,
+            @PathVariable String model) {
+        Map<String, Object> result = new HashMap<>();
+        List<Post> posts = postService.getPostsByModel(category, subcategory, model);
         result.put("code", 200);
         result.put("data", posts);
         return result;

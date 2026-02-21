@@ -2,6 +2,8 @@ package com.example.digitalforum.controller;
 
 import com.example.digitalforum.entity.User;
 import com.example.digitalforum.entity.Post;
+import com.example.digitalforum.service.BrowseHistoryService;
+import com.example.digitalforum.service.LevelService;
 import com.example.digitalforum.service.UserService;
 import com.example.digitalforum.service.PostService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +29,12 @@ public class UserController {
 
     @Autowired
     private PostService postService;
+
+    @Autowired
+    private BrowseHistoryService browseHistoryService;
+
+    @Autowired
+    private LevelService levelService;
 
     @Value("${file.upload-dir:./uploads/avatars}")
     private String uploadDir;
@@ -191,6 +199,22 @@ public class UserController {
             result.put("code", 500);
             result.put("message", "更新失败：" + e.getMessage());
         }
+        return result;
+    }
+
+    @GetMapping("/history/user/{userId}")
+    public Map<String, Object> getUserHistory(@PathVariable Long userId) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", 200);
+        result.put("data", browseHistoryService.getHistory(userId));
+        return result;
+    }
+
+    @GetMapping("/user/level/{userId}")
+    public Map<String, Object> getUserLevel(@PathVariable Long userId) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", 200);
+        result.put("data", levelService.getUserLevel(userId));
         return result;
     }
 

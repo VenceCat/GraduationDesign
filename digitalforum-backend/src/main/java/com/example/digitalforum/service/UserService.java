@@ -3,6 +3,7 @@ package com.example.digitalforum.service;
 import com.example.digitalforum.entity.User;
 import com.example.digitalforum.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import java.util.Optional;
 
@@ -12,7 +13,9 @@ public class UserService {
     @Autowired
     private UserRepository userRepository;
 
-    // 原有方法...
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     public User register(User user) {
         if (userRepository.existsByUsername(user.getUsername())) {
             throw new RuntimeException("用户名已存在");
@@ -20,6 +23,8 @@ public class UserService {
         if (userRepository.existsByEmail(user.getEmail())) {
             throw new RuntimeException("邮箱已被注册");
         }
+        // 使用 BCrypt 加密密码
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
         return userRepository.save(user);
     }
 
@@ -29,7 +34,8 @@ public class UserService {
             throw new RuntimeException("用户不存在");
         }
         User user = userOpt.get();
-        if (!user.getPassword().equals(password)) {
+        // 使用 BCrypt 验证密码
+        if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new RuntimeException("密码错误");
         }
         return user;

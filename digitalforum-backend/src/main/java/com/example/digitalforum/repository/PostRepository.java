@@ -29,4 +29,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     // 6. 根据分类和子分类获取帖子
     List<Post> findByCategoryAndSubcategoryOrderByCreatedAtDesc(String category, String subcategory);
+
+    // 7. 根据分类、子分类和型号获取帖子
+    List<Post> findByCategoryAndSubcategoryAndModelOrderByCreatedAtDesc(String category, String subcategory, String model);
 }

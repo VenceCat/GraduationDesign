@@ -28,8 +28,8 @@ export function getPosts() {
     return api.get('/posts')
 }
 
-export function getPostById(id) {
-    return api.get(`/posts/${id}`)
+export function getPostById(id, userId = null) {
+    return api.get(`/posts/${id}`, { params: userId ? { userId } : {} })
 }
 
 export function createPost(data) {
@@ -46,6 +46,10 @@ export function getPostsByCategory(category) {
 
 export function getPostsByCategoryAndSubcategory(category, subcategory) {
     return api.get(`/posts/category/${category}/subcategory/${subcategory}`)
+}
+
+export function getPostsByModel(category, subcategory, model) {
+    return api.get(`/posts/category/${category}/subcategory/${subcategory}/model/${model}`)
 }
 
 export function searchPosts(keyword) {
@@ -112,6 +116,16 @@ export function checkFavorited(postId, userId) {
 // ========== 用户收藏列表 ==========
 export function getUserFavorites(userId) {
     return api.get(`/favorites/user/${userId}`)
+}
+
+// ========== 浏览历史 ==========
+export function getUserHistory(userId) {
+    return api.get(`/history/user/${userId}`)
+}
+
+// ========== 论坛等级 ==========
+export function getUserLevel(userId) {
+    return api.get(`/user/level/${userId}`)
 }
 
 // ========== 用户资料相关（新增） ==========

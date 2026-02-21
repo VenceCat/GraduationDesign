@@ -53,6 +53,9 @@ public class Post {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "model", length = 100)
+    private String model;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -183,5 +186,13 @@ public class Post {
 
     public void setImages(String images) {
         this.images = images;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    public void setModel(String model) {
+        this.model = model;
     }
 }

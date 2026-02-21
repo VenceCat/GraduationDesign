@@ -37,6 +37,19 @@
         </button>
       </div>
 
+      <!-- 设备型号卡片 -->
+      <div v-if="currentModels.length > 0" class="model-grid">
+        <div
+          v-for="model in currentModels"
+          :key="model.key"
+          class="model-card"
+          @click="router.push(`/device/${categoryId}/${selectedSubcategory}/${model.key}`)"
+        >
+          <div class="model-name">{{ model.name }}</div>
+          <div class="model-arrow">→</div>
+        </div>
+      </div>
+
       <!-- 骨架屏加载 -->
       <div v-if="loading" class="skeleton-list">
         <div v-for="i in 3" :key="i" class="skeleton-card">
@@ -117,6 +130,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getPostsByCategory, getPostsByCategoryAndSubcategory } from '@/api'
+import { deviceConfig } from '@/config/deviceConfig'
 
 const route = useRoute()
 const router = useRouter()
@@ -196,6 +210,11 @@ const categoryInfo = computed(() => {
 
 const subcategories = computed(() => {
   return subcategoryConfig[categoryId.value] || []
+})
+
+const currentModels = computed(() => {
+  if (!selectedSubcategory.value) return []
+  return deviceConfig[categoryId.value]?.[selectedSubcategory.value] || []
 })
 
 // 方法
@@ -414,6 +433,51 @@ watch(categoryId, () => {
 
 .subcategory-tab .tab-name {
   font-size: 14px;
+}
+
+/* 设备型号卡片网格 */
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.model-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.model-card:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37,99,235,0.15);
+}
+
+.model-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
+}
+
+.model-arrow {
+  font-size: 14px;
+  opacity: 0.5;
+  transition: transform 0.2s;
+}
+
+.model-card:hover .model-arrow {
+  opacity: 1;
+  transform: translateX(3px);
 }
 
 /* 骨架屏 */

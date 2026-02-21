@@ -51,6 +51,11 @@ const routes = [
     path: '/my-posts',
     name: 'MyPosts',
     component: () => import('../views/UserCenter.vue')
+  },
+  {
+    path: '/device/:category/:brand/:model',
+    name: 'DeviceBoard',
+    component: () => import('../views/DeviceBoard.vue')
   }
 ]
 

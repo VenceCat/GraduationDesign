@@ -73,4 +73,9 @@ public class PostService {
     public List<Post> getPostsByCategoryAndSubcategory(String category, String subcategory) {
         return postRepository.findByCategoryAndSubcategoryOrderByCreatedAtDesc(category, subcategory);
     }
+
+    // 根据分类、子分类和型号获取帖子
+    public List<Post> getPostsByModel(String category, String subcategory, String model) {
+        return postRepository.findByCategoryAndSubcategoryAndModelOrderByCreatedAtDesc(category, subcategory, model);
+    }
 }

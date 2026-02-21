@@ -29,6 +29,7 @@
             <div class="post-meta">
               <img :src="post.authorAvatar || defaultAvatar" class="avatar" />
               <span class="author-name">{{ post.authorName }}</span>
+              <span v-if="authorLevel" class="level-badge">{{ authorLevel }}</span>
               <span class="divider">·</span>
               <span class="category-tag">{{ post.categoryName }}</span>
               <span class="divider">·</span>
@@ -126,6 +127,7 @@
               <div class="comment-content">
                 <div class="comment-header">
                   <span class="comment-author">{{ comment.authorName }}</span>
+                  <span v-if="commentLevels[comment.authorId]" class="level-badge">{{ commentLevels[comment.authorId] }}</span>
                   <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
                 </div>
                 <p class="comment-text">{{ comment.content }}</p>
@@ -199,16 +201,17 @@
 </template>
 
 <script>
-import { 
-  getPostById, 
-  getComments, 
+import {
+  getPostById,
+  getComments,
   createComment,
   likePost,
   unlikePost,
   checkLiked,
   favoritePost,
   unfavoritePost,
-  checkFavorited
+  checkFavorited,
+  getUserLevel
 } from '@/api'
 
 export default {
@@ -239,7 +242,10 @@ export default {
       showImagePreview: false,
       currentImageIndex: 0,
       currentPreviewImage: '',
-      imageList: []
+      imageList: [],
+      // 等级
+      authorLevel: null,
+      commentLevels: {}
     }
   },
   computed: {
@@ -276,9 +282,14 @@ export default {
       this.loading = true
 
       try {
-        const res = await getPostById(id)
+        const userId = this.isLoggedIn ? this.currentUser.id : null
+        const res = await getPostById(id, userId)
         if (res.data.code === 200) {
           this.post = res.data.data
+          const lvlRes = await getUserLevel(this.post.authorId)
+          if (lvlRes.data.code === 200) {
+            this.authorLevel = lvlRes.data.data.level
+          }
         }
       } catch (error) {
         console.error('加载帖子失败', error)
@@ -294,6 +305,15 @@ export default {
         const res = await getComments(id)
         if (res.data.code === 200) {
           this.comments = res.data.data
+          const uniqueIds = [...new Set(this.comments.map(c => c.authorId))]
+          await Promise.all(uniqueIds.map(async uid => {
+            try {
+              const lvlRes = await getUserLevel(uid)
+              if (lvlRes.data.code === 200) {
+                this.commentLevels[uid] = lvlRes.data.data.level
+              }
+            } catch (e) {}
+          }))
         }
       } catch (error) {
         console.error('加载评论失败', error)
@@ -649,6 +669,16 @@ export default {
 .author-name {
   color: #1e293b;
   font-weight: 500;
+}
+
+.level-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  background: #e8f4fd;
+  color: #1a73e8;
+  vertical-align: middle;
 }
 
 .divider {

@@ -58,7 +58,7 @@ public class FavoriteController {
         return result;
     }
 
-    // 4. 获取用户的收藏列表 (这是你缺失的关键接口！)
+    // 4. 获取用户的收藏列表
     @GetMapping("/favorites/user/{userId}")
     public Map<String, Object> getUserFavorites(@PathVariable Long userId) {
         Map<String, Object> result = new HashMap<>();
@@ -70,7 +70,7 @@ public class FavoriteController {
         } catch (Exception e) {
             result.put("code", 500);
             result.put("message", "获取收藏列表失败: " + e.getMessage());
-            e.printStackTrace(); // 在控制台打印错误详情
+            e.printStackTrace();
         }
         return result;
     }

@@ -59,11 +59,32 @@
                 type="button"
                 class="sub-btn"
                 :class="{ active: form.subcategory === sub.id }"
-                @click="form.subcategory = sub.id"
+                @click="selectSubcategory(sub.id)"
               >
                 <span class="sub-icon">{{ sub.icon }}</span>
                 <span class="sub-name">{{ sub.name }}</span>
                 <div v-if="form.subcategory === sub.id" class="check-mark-small">✓</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 选择型号（可选） -->
+          <div class="form-group" v-if="availableModels.length > 0">
+            <label>
+              <span class="label-text">选择型号</span>
+              <span class="optional">(可选)</span>
+            </label>
+            <div class="subcategory-select">
+              <button
+                v-for="m in availableModels"
+                :key="m.key"
+                type="button"
+                class="sub-btn"
+                :class="{ active: form.model === m.key }"
+                @click="form.model = form.model === m.key ? '' : m.key"
+              >
+                <span class="sub-name">{{ m.name }}</span>
+                <div v-if="form.model === m.key" class="check-mark-small">✓</div>
               </button>
             </div>
           </div>
@@ -169,6 +190,7 @@
 
 <script>
 import { createPost, uploadPostImage } from '@/api'
+import { deviceConfig } from '@/config/deviceConfig'
 
 export default {
   name: 'CreatePost',
@@ -180,6 +202,7 @@ export default {
         category: '',
         categoryName: '',
         subcategory: '',
+        model: '',
         images: []
       },
       categories: [
@@ -245,6 +268,10 @@ export default {
   computed: {
     availableSubcategories() {
       return this.subcategoryConfig[this.form.category] || []
+    },
+    availableModels() {
+      if (!this.form.subcategory) return []
+      return deviceConfig[this.form.category]?.[this.form.subcategory] || []
     }
   },
   created() {
@@ -264,8 +291,12 @@ export default {
     selectCategory(cat) {
       this.form.category = cat.id
       this.form.categoryName = cat.name
-      // 切换分类时清空子分类选择
       this.form.subcategory = ''
+      this.form.model = ''
+    },
+    selectSubcategory(id) {
+      this.form.subcategory = id
+      this.form.model = ''
     },
     async handleFileSelect(event) {
       const file = event.target.files[0]
@@ -339,6 +370,7 @@ export default {
           category: this.form.category,
           categoryName: this.form.categoryName,
           subcategory: this.form.subcategory || null,
+          model: this.form.model || null,
           authorId: user.id,
           authorName: user.username,
           authorAvatar: user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`,
