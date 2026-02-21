@@ -1,10 +1,10 @@
 <template>
   <div id="app">
-    <NavBar />
-    <main class="main-content">
+    <NavBar v-if="!isAdmin" />
+    <main class="main-content" :class="{ 'no-nav': isAdmin }">
       <router-view />
     </main>
-    <FooterBar />
+    <FooterBar v-if="!isAdmin" />
   </div>
 </template>
 
@@ -14,9 +14,9 @@ import FooterBar from '@/components/common/FooterBar.vue'
 
 export default {
   name: 'App',
-  components: {
-    NavBar,
-    FooterBar
+  components: { NavBar, FooterBar },
+  computed: {
+    isAdmin() { return this.$route.path.startsWith('/admin') }
   }
 }
 </script>
@@ -27,9 +27,11 @@ export default {
   display: flex;
   flex-direction: column;
 }
-
 .main-content {
   flex: 1;
   padding-top: 80px;
+}
+.main-content.no-nav {
+  padding-top: 0;
 }
 </style>

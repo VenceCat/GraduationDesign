@@ -26,6 +26,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/**").permitAll()
                         .requestMatchers("/avatars/**").permitAll()
                         .requestMatchers("/post-images/**").permitAll()
+                        .requestMatchers("/device-images/**").permitAll()
                         .anyRequest().authenticated());
         return http.build();
     }

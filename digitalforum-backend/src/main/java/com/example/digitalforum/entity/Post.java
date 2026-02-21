@@ -56,6 +56,9 @@ public class Post {
     @Column(name = "model", length = 100)
     private String model;
 
+    @Column(nullable = false)
+    private Boolean pinned = false;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -195,4 +198,7 @@ public class Post {
     public void setModel(String model) {
         this.model = model;
     }
+
+    public Boolean getPinned() { return pinned; }
+    public void setPinned(Boolean pinned) { this.pinned = pinned; }
 }

@@ -38,6 +38,9 @@ public class UserService {
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new RuntimeException("密码错误");
         }
+        if (Boolean.TRUE.equals(user.getBanned())) {
+            throw new RuntimeException("该账号已被封禁");
+        }
         return user;
     }
 

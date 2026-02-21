@@ -160,4 +160,124 @@ export function uploadAvatar(file) {
     })
 }
 
+// ========== 管理员相关 ==========
+export function getAdminStats(userId) {
+    return api.get('/admin/stats', { params: { userId } })
+}
+
+export function getAdminLogs(userId) {
+    return api.get('/admin/logs', { params: { userId } })
+}
+
+export function getAdminAnomalies(userId) {
+    return api.get('/admin/anomalies', { params: { userId } })
+}
+
+export function getAdminStatsDetail(userId) {
+    return api.get('/admin/stats/detail', { params: { userId } })
+}
+
+export function getAdminUsers(userId) {
+    return api.get('/admin/users', { params: { userId } })
+}
+
+export function banUser(userId, targetId) {
+    return api.put(`/admin/users/${targetId}/ban`, null, { params: { userId } })
+}
+
+export function unbanUser(userId, targetId) {
+    return api.put(`/admin/users/${targetId}/unban`, null, { params: { userId } })
+}
+
+export function getAdminPosts(userId) {
+    return api.get('/admin/posts', { params: { userId } })
+}
+
+export function deleteAdminPost(userId, postId) {
+    return api.delete(`/admin/posts/${postId}`, { params: { userId } })
+}
+
+export function pinPost(userId, postId) {
+    return api.put(`/admin/posts/${postId}/pin`, null, { params: { userId } })
+}
+
+export function getAdminComments(userId) {
+    return api.get('/admin/comments', { params: { userId } })
+}
+
+export function deleteAdminComment(userId, commentId) {
+    return api.delete(`/admin/comments/${commentId}`, { params: { userId } })
+}
+
+export function getAdminReports(userId) {
+    return api.get('/admin/reports', { params: { userId } })
+}
+
+export function resolveReport(userId, reportId) {
+    return api.put(`/admin/reports/${reportId}/resolve`, null, { params: { userId } })
+}
+
+export function getAnnouncements() {
+    return api.get('/announcements')
+}
+
+export function createAnnouncement(userId, data) {
+    return api.post('/admin/announcements', data, { params: { userId } })
+}
+
+export function deleteAnnouncement(userId, id) {
+    return api.delete(`/admin/announcements/${id}`, { params: { userId } })
+}
+
+// ========== 设备型号相关 ==========
+export function getDeviceModels(category, brand) {
+    return api.get(`/devices/${category}/${brand}`)
+}
+
+export function getDeviceModel(category, brand, modelKey) {
+    return api.get(`/devices/${category}/${brand}/${modelKey}`)
+}
+
+export function createDeviceModel(userId, data) {
+    return api.post('/admin/devices', data, { params: { userId } })
+}
+
+export function updateDeviceModel(userId, id, data) {
+    return api.put(`/admin/devices/${id}`, data, { params: { userId } })
+}
+
+export function deleteDeviceModel(userId, id) {
+    return api.delete(`/admin/devices/${id}`, { params: { userId } })
+}
+
+export function uploadDeviceImage(userId, file) {
+    const formData = new FormData()
+    formData.append('file', file)
+    return api.post('/admin/devices/upload-image', formData, { params: { userId }, headers: { 'Content-Type': 'multipart/form-data' } })
+}
+
+export function getSubcategories(categoryId) {
+    return api.get(`/subcategories/${categoryId}`)
+}
+
+export function getAdminSubcategories(userId, categoryId) {
+    return api.get(`/admin/subcategories/${categoryId}`, { params: { userId } })
+}
+
+export function createSubcategory(userId, data) {
+    return api.post('/admin/subcategories', data, { params: { userId } })
+}
+
+export function updateSubcategory(userId, id, data) {
+    return api.put(`/admin/subcategories/${id}`, data, { params: { userId } })
+}
+
+export function deleteSubcategory(userId, id) {
+    return api.delete(`/admin/subcategories/${id}`, { params: { userId } })
+}
+
+export function createReport(data) {
+    return api.post('/reports', data)
+}
+
 export default api

@@ -56,12 +56,35 @@ const routes = [
     path: '/device/:category/:brand/:model',
     name: 'DeviceBoard',
     component: () => import('../views/DeviceBoard.vue')
+  },
+  {
+    path: '/admin',
+    component: () => import('../views/admin/AdminLayout.vue'),
+    children: [
+      { path: '', name: 'Dashboard', component: () => import('../views/admin/Dashboard.vue') },
+      { path: 'logs', name: 'AccessLogs', component: () => import('../views/admin/AccessLogs.vue') },
+      { path: 'devices', name: 'DeviceManager', component: () => import('../views/admin/DeviceManager.vue') },
+      { path: 'users', name: 'UserManager', component: () => import('../views/admin/UserManager.vue') },
+      { path: 'posts', name: 'PostManager', component: () => import('../views/admin/PostManager.vue') },
+      { path: 'comments', name: 'CommentManager', component: () => import('../views/admin/CommentManager.vue') },
+      { path: 'reports', name: 'ReportManager', component: () => import('../views/admin/ReportManager.vue') },
+      { path: 'announcements', name: 'AnnouncementManager', component: () => import('../views/admin/AnnouncementManager.vue') }
+    ]
   }
 ]
 
 const router = createRouter({
   history: createWebHistory(process.env.BASE_URL),
   routes
+})
+
+router.beforeEach((to) => {
+  if (to.path.startsWith('/admin')) {
+    const user = localStorage.getItem('user')
+    if (!user || JSON.parse(user).username !== 'admin') {
+      return '/login'
+    }
+  }
 })
 
 export default router

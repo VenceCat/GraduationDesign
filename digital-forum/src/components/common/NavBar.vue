@@ -62,6 +62,12 @@
               <router-link to="/user" class="dropdown-item" @click="showDropdown = false">
                 👤 个人中心
               </router-link>
+              <template v-if="currentUser.username === 'admin'">
+                <div class="dropdown-divider"></div>
+                <router-link to="/admin" class="dropdown-item" @click="showDropdown = false">
+                  🛠️ 后台管理
+                </router-link>
+              </template>
               <div class="dropdown-divider"></div>
               <div class="dropdown-item" @click="handleSwitchAccount">
                 🔄 切换账号
@@ -85,6 +91,8 @@
 </template>
 
 <script>
+import { getUserInfo } from '@/api'
+
 export default {
   name: 'NavBar',
   data() {
@@ -157,6 +165,17 @@ export default {
   },
   mounted() {
     document.addEventListener('click', this.handleClickOutside)
+    const user = localStorage.getItem('user')
+    if (user) {
+      const { id } = JSON.parse(user)
+      getUserInfo(id).then(r => {
+        if (r.data.code === 200 && r.data.data.banned) {
+          alert('您的账号已被封禁，即将退出登录')
+          localStorage.removeItem('user')
+          window.location.href = '/login'
+        }
+      }).catch(() => {})
+    }
   },
   beforeUnmount() {
     document.removeEventListener('click', this.handleClickOutside)

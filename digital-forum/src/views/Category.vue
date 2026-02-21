@@ -29,10 +29,11 @@
           v-for="sub in subcategories"
           :key="sub.id"
           class="subcategory-tab"
-          :class="{ active: selectedSubcategory === sub.id }"
-          @click="selectSubcategory(sub.id)"
+          :class="{ active: selectedSubcategory === sub.subKey }"
+          @click="selectSubcategory(sub.subKey)"
         >
-          <span class="tab-icon">{{ sub.icon }}</span>
+          <img v-if="sub.imageUrl" :src="'http://localhost:8088' + sub.imageUrl" class="tab-img" />
+          <div v-else class="tab-img-placeholder">{{ sub.name?.charAt(0) }}</div>
           <span class="tab-name">{{ sub.name }}</span>
         </button>
       </div>
@@ -129,8 +130,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getPostsByCategory, getPostsByCategoryAndSubcategory } from '@/api'
-import { deviceConfig } from '@/config/deviceConfig'
+import { getPostsByCategory, getPostsByCategoryAndSubcategory, getDeviceModels, getSubcategories } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,6 +139,8 @@ const router = useRouter()
 const loading = ref(true)
 const posts = ref([])
 const selectedSubcategory = ref(null)
+const currentModels = ref([])
+const subcategories = ref([])
 
 // 常量
 const defaultAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'
@@ -149,52 +151,6 @@ const categories = {
   camera: { name: '摄影器材', icon: '📷', color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
   audio: { name: '音频设备', icon: '🎧', color: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' },
   smart: { name: '智能穿戴', icon: '⌚', color: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' }
-}
-
-// 子分类配置
-const subcategoryConfig = {
-  phone: [
-    { id: 'iphone', name: 'iPhone', icon: '🍎' },
-    { id: 'xiaomi', name: '小米', icon: '📱' },
-    { id: 'huawei', name: '华为', icon: '📱' },
-    { id: 'samsung', name: '三星', icon: '📱' },
-    { id: 'oppo', name: 'OPPO', icon: '📱' },
-    { id: 'vivo', name: 'vivo', icon: '📱' },
-    { id: 'other-phone', name: '其他品牌', icon: '📱' }
-  ],
-  laptop: [
-    { id: 'macbook', name: 'MacBook', icon: '💻' },
-    { id: 'lenovo', name: '联想', icon: '💻' },
-    { id: 'dell', name: '戴尔', icon: '💻' },
-    { id: 'asus', name: '华硕', icon: '💻' },
-    { id: 'hp', name: '惠普', icon: '💻' },
-    { id: 'surface', name: 'Surface', icon: '💻' },
-    { id: 'other-laptop', name: '其他品牌', icon: '💻' }
-  ],
-  camera: [
-    { id: 'canon', name: '佳能', icon: '📷' },
-    { id: 'nikon', name: '尼康', icon: '📷' },
-    { id: 'sony', name: '索尼', icon: '📷' },
-    { id: 'fuji', name: '富士', icon: '📷' },
-    { id: 'panasonic', name: '松下', icon: '📷' },
-    { id: 'other-camera', name: '其他品牌', icon: '📷' }
-  ],
-  audio: [
-    { id: 'headphone', name: '耳机', icon: '🎧' },
-    { id: 'speaker', name: '音箱', icon: '🔊' },
-    { id: 'microphone', name: '麦克风', icon: '🎤' },
-    { id: 'soundcard', name: '声卡', icon: '🎵' },
-    { id: 'amplifier', name: '功放', icon: '📻' },
-    { id: 'other-audio', name: '其他设备', icon: '🎧' }
-  ],
-  smart: [
-    { id: 'apple-watch', name: 'Apple Watch', icon: '⌚' },
-    { id: 'mi-band', name: '小米手环', icon: '⌚' },
-    { id: 'huawei-watch', name: '华为手表', icon: '⌚' },
-    { id: 'fitbit', name: 'Fitbit', icon: '⌚' },
-    { id: 'garmin', name: 'Garmin', icon: '⌚' },
-    { id: 'other-smart', name: '其他设备', icon: '⌚' }
-  ]
 }
 
 // 计算属性
@@ -208,14 +164,6 @@ const categoryInfo = computed(() => {
   }
 })
 
-const subcategories = computed(() => {
-  return subcategoryConfig[categoryId.value] || []
-})
-
-const currentModels = computed(() => {
-  if (!selectedSubcategory.value) return []
-  return deviceConfig[categoryId.value]?.[selectedSubcategory.value] || []
-})
 
 // 方法
 const getHeaderStyle = (id) => {
@@ -245,8 +193,15 @@ const loadPosts = async () => {
   loading.value = false
 }
 
-const selectSubcategory = (subcategoryId) => {
+const selectSubcategory = async (subcategoryId) => {
   selectedSubcategory.value = subcategoryId
+  currentModels.value = []
+  if (subcategoryId) {
+    try {
+      const res = await getDeviceModels(categoryId.value, subcategoryId)
+      if (res.data.code === 200) currentModels.value = res.data.data
+    } catch (e) { console.error(e) }
+  }
   loadPosts()
 }
 
@@ -281,8 +236,14 @@ const formatTime = (time) => {
 }
 
 // 监听路由变化
-watch(categoryId, () => {
+watch(categoryId, async (id) => {
   selectedSubcategory.value = null
+  currentModels.value = []
+  subcategories.value = []
+  if (id) {
+    const r = await getSubcategories(id)
+    if (r.data.code === 200) subcategories.value = r.data.data
+  }
   loadPosts()
 }, { immediate: true })
 </script>
@@ -422,13 +383,26 @@ watch(categoryId, () => {
     0 4px 12px rgba(37, 99, 235, 0.2);
 }
 
-.subcategory-tab .tab-icon {
-  font-size: 16px;
-  transition: transform 0.2s;
+.tab-img {
+  width: 20px;
+  height: 20px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
 
-.subcategory-tab.active .tab-icon {
-  transform: scale(1.1);
+.tab-img-placeholder {
+  width: 20px;
+  height: 20px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  flex-shrink: 0;
 }
 
 .subcategory-tab .tab-name {

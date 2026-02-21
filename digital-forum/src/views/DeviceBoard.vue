@@ -5,7 +5,8 @@
       <div class="device-card" v-if="deviceInfo">
         <div class="device-card-inner">
           <div class="device-image">
-            <div class="image-placeholder">{{ deviceInfo.name.charAt(0) }}</div>
+            <img v-if="deviceInfo.imageUrl" :src="'http://localhost:8088' + deviceInfo.imageUrl" class="device-img" />
+            <div v-else class="image-placeholder">{{ deviceInfo.name.charAt(0) }}</div>
           </div>
           <div class="device-details">
             <h1 class="device-name">{{ deviceInfo.name }}</h1>
@@ -67,24 +68,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getPostsByModel } from '@/api'
-import { deviceConfig } from '@/config/deviceConfig'
+import { getPostsByModel, getDeviceModel } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
 
 const loading = ref(true)
 const posts = ref([])
+const deviceInfo = ref(null)
 const defaultAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'
 
 const { category, brand, model } = route.params
-
-const deviceInfo = computed(() => {
-  const models = deviceConfig[category]?.[brand] || []
-  return models.find(m => m.key === model) || null
-})
 
 const formatTime = (time) => {
   if (!time) return ''
@@ -101,10 +97,14 @@ const formatTime = (time) => {
 
 onMounted(async () => {
   try {
-    const res = await getPostsByModel(category, brand, model)
-    if (res.data.code === 200) posts.value = res.data.data
+    const [postsRes, deviceRes] = await Promise.all([
+      getPostsByModel(category, brand, model),
+      getDeviceModel(category, brand, model)
+    ])
+    if (postsRes.data.code === 200) posts.value = postsRes.data.data
+    if (deviceRes.data.code === 200) deviceInfo.value = deviceRes.data.data
   } catch (e) {
-    console.error('加载帖子失败', e)
+    console.error('加载失败', e)
   }
   loading.value = false
 })
@@ -140,16 +140,23 @@ onMounted(async () => {
 
 .device-image {
   flex-shrink: 0;
-  width: 100px;
-  height: 100px;
+  max-width: 200px;
   background: rgba(255,255,255,0.2);
   border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 40px;
-  font-weight: 700;
-  backdrop-filter: blur(10px);
+  min-width: 80px;
+  min-height: 80px;
+}
+
+.device-img {
+  max-width: 200px;
+  max-height: 200px;
+  width: auto;
+  height: auto;
+  border-radius: 16px;
+  display: block;
 }
 
 .image-placeholder {

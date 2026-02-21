@@ -1,6 +1,17 @@
 <template>
   <div class="home-page">
     <div class="container">
+      <!-- 公告区域 -->
+      <div v-if="announcements.length" class="announcement-box">
+        <div class="ann-header">📢 公告栏</div>
+        <div class="ann-scroll">
+          <div v-for="a in announcements" :key="a.id" class="announcement-item">
+            <span class="ann-tag">{{ a.isPinned ? '📌' : '📢' }}</span>
+            <span class="ann-title">{{ a.title }}</span>
+            <span class="ann-content">{{ a.content }}</span>
+          </div>
+        </div>
+      </div>
       <main class="main-area">
         <!-- 顶部操作栏：增加粘性定位和玻璃拟态 -->
         <div class="top-bar">
@@ -86,14 +97,14 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getPosts } from '@/api'
+import { getPosts, getAnnouncements } from '@/api'
 
 const router = useRouter()
 
-// 状态定义
 const loading = ref(true)
 const currentTab = ref('latest')
 const posts = ref([])
+const announcements = ref([])
 
 // 常量
 const defaultAvatar = ref('https://api.dicebear.com/7.x/avataaars/svg?seed=default')
@@ -118,30 +129,22 @@ const categoryColors = {
 // 计算属性
 const sortedPosts = computed(() => {
   const postsCopy = [...posts.value]
-  
+  let sorted
   switch (currentTab.value) {
     case 'latest':
-      return postsCopy.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    
+      sorted = postsCopy.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); break
     case 'hot':
-      return postsCopy.sort((a, b) => {
-        const scoreA = a.likeCount * 3 + a.commentCount * 2 + a.viewCount
-        const scoreB = b.likeCount * 3 + b.commentCount * 2 + b.viewCount
-        return scoreB - scoreA
-      })
-    
+      sorted = postsCopy.sort((a, b) => (b.likeCount*3 + b.commentCount*2 + b.viewCount) - (a.likeCount*3 + a.commentCount*2 + a.viewCount)); break
     case 'likes':
-      return postsCopy.sort((a, b) => b.likeCount - a.likeCount)
-    
+      sorted = postsCopy.sort((a, b) => b.likeCount - a.likeCount); break
     case 'comments':
-      return postsCopy.sort((a, b) => b.commentCount - a.commentCount)
-    
+      sorted = postsCopy.sort((a, b) => b.commentCount - a.commentCount); break
     case 'views':
-      return postsCopy.sort((a, b) => b.viewCount - a.viewCount)
-    
+      sorted = postsCopy.sort((a, b) => b.viewCount - a.viewCount); break
     default:
-      return postsCopy
+      sorted = postsCopy
   }
+  return sorted.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
 })
 
 // 方法
@@ -193,6 +196,7 @@ const formatNumber = (num) => {
 // 生命周期
 onMounted(() => {
   loadPosts()
+  getAnnouncements().then(r => { if (r.data.code === 200) announcements.value = r.data.data }).catch(() => {})
 })
 </script>
 
@@ -626,4 +630,27 @@ onMounted(() => {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
 }
+
+.announcement-box {
+  background: #eff6ff; border: 1px solid #bfdbfe;
+  border-radius: 10px; margin-bottom: 16px; overflow: hidden;
+}
+.ann-header {
+  padding: 8px 16px; font-size: 13px; font-weight: 700;
+  color: #1e40af; border-bottom: 1px solid #bfdbfe; background: #dbeafe;
+}
+.ann-scroll {
+  max-height: 120px; overflow-y: auto; padding: 4px 0;
+}
+.ann-scroll::-webkit-scrollbar { width: 4px; }
+.ann-scroll::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 2px; }
+.announcement-item {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 7px 16px; font-size: 14px; color: #1e40af;
+  border-bottom: 1px solid #e0f0ff;
+}
+.announcement-item:last-child { border-bottom: none; }
+.ann-tag { flex-shrink: 0; font-size: 13px; }
+.ann-title { font-weight: 600; flex-shrink: 0; }
+.ann-content { color: #3b82f6; }
 </style>

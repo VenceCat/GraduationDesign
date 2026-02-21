@@ -81,6 +81,11 @@
               <span class="action-icon">🔗</span>
               <span class="action-text">分享</span>
             </button>
+
+            <button v-if="isLoggedIn" class="action-btn" @click="showReportModal = true">
+              <span class="action-icon">🚨</span>
+              <span class="action-text">举报</span>
+            </button>
           </div>
         </article>
 
@@ -140,6 +145,18 @@
           </div>
         </section>
       </template>
+
+      <!-- 举报弹窗 -->
+      <div class="share-modal" v-if="showReportModal" @click.self="showReportModal = false">
+        <div class="share-content">
+          <h3>举报帖子</h3>
+          <textarea v-model="reportReason" placeholder="请描述举报原因..." rows="4" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:14px;margin:12px 0"></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="share-option" @click="showReportModal = false">取消</button>
+            <button class="share-option" style="background:#ef4444;color:white" @click="submitReport">提交举报</button>
+          </div>
+        </div>
+      </div>
 
       <!-- 分享弹窗 -->
       <div class="share-modal" v-if="showShareModal" @click.self="showShareModal = false">
@@ -211,7 +228,8 @@ import {
   favoritePost,
   unfavoritePost,
   checkFavorited,
-  getUserLevel
+  getUserLevel,
+  createReport
 } from '@/api'
 
 export default {
@@ -245,7 +263,10 @@ export default {
       imageList: [],
       // 等级
       authorLevel: null,
-      commentLevels: {}
+      commentLevels: {},
+      // 举报
+      showReportModal: false,
+      reportReason: ''
     }
   },
   computed: {
@@ -466,6 +487,21 @@ export default {
     // 分享
     handleShare() {
       this.showShareModal = true
+    },
+
+    // 举报
+    async submitReport() {
+      if (!this.reportReason.trim()) return
+      await createReport({
+        reporterId: this.currentUser.id,
+        reporterName: this.currentUser.username,
+        targetType: 'POST',
+        targetId: this.post.id,
+        reason: this.reportReason
+      })
+      this.showReportModal = false
+      this.reportReason = ''
+      this.showToast('举报已提交')
     },
 
     // 复制链接
