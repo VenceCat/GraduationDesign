@@ -163,8 +163,7 @@ function openEdit(m) {
   import('@/api').then(({ getDeviceModel }) => {
     getDeviceModel(selectedCat.value, selectedBrand.value, m.key).then(res => {
       if (res.data.code === 200) {
-        const specs = res.data.data.specs || {}
-        form.value.specs = Object.entries(specs).map(([k, v], i) => ({ specKey: k, specValue: v, sortOrder: i }))
+        form.value.specs = (res.data.data.specs || []).map((s, i) => ({ specKey: s.key, specValue: s.value, sortOrder: i }))
       }
     })
   })

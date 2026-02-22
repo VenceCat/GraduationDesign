@@ -5,7 +5,7 @@
       <div v-if="announcements.length" class="announcement-box">
         <div class="ann-header">📢 公告栏</div>
         <div class="ann-scroll">
-          <div v-for="a in announcements" :key="a.id" class="announcement-item">
+          <div v-for="a in announcements" :key="a.id" class="announcement-item" :class="{ 'ann-pinned': a.isPinned }">
             <span class="ann-tag">{{ a.isPinned ? '📌' : '📢' }}</span>
             <span class="ann-title">{{ a.title }}</span>
             <span class="ann-content">{{ a.content }}</span>
@@ -69,7 +69,7 @@
 
             <div class="post-footer">
               <div class="author">
-                <img :src="post.authorAvatar || defaultAvatar" class="avatar" />
+                <img :src="post.authorAvatar || defaultAvatar" class="avatar" style="cursor:pointer" @click.stop="router.push(`/user/${post.authorId}`)" />
                 <span class="author-name">{{ post.authorName }}</span>
               </div>
               <div class="stats">
@@ -650,6 +650,8 @@ onMounted(() => {
   border-bottom: 1px solid #e0f0ff;
 }
 .announcement-item:last-child { border-bottom: none; }
+.ann-pinned { background: #fffbeb; border-left: 3px solid #f59e0b; padding-left: 13px; font-weight: 600; color: #92400e; }
+.ann-pinned .ann-content { color: #b45309; }
 .ann-tag { flex-shrink: 0; font-size: 13px; }
 .ann-title { font-weight: 600; flex-shrink: 0; }
 .ann-content { color: #3b82f6; }

@@ -58,12 +58,11 @@
                 :key="sub.id"
                 type="button"
                 class="sub-btn"
-                :class="{ active: form.subcategory === sub.id }"
-                @click="selectSubcategory(sub.id)"
+                :class="{ active: form.subcategory === sub.subKey }"
+                @click="selectSubcategory(sub.subKey)"
               >
-                <span class="sub-icon">{{ sub.icon }}</span>
                 <span class="sub-name">{{ sub.name }}</span>
-                <div v-if="form.subcategory === sub.id" class="check-mark-small">✓</div>
+                <div v-if="form.subcategory === sub.subKey" class="check-mark-small">✓</div>
               </button>
             </div>
           </div>
@@ -189,8 +188,7 @@
 </template>
 
 <script>
-import { createPost, uploadPostImage } from '@/api'
-import { deviceConfig } from '@/config/deviceConfig'
+import { createPost, uploadPostImage, getSubcategories, getDeviceModels } from '@/api'
 
 export default {
   name: 'CreatePost',
@@ -212,52 +210,10 @@ export default {
         { id: 'audio', name: '音频设备', icon: '🎧' },
         { id: 'smart', name: '智能穿戴', icon: '⌚' }
       ],
-      subcategoryConfig: {
-        phone: [
-          { id: 'iphone', name: 'iPhone', icon: '🍎' },
-          { id: 'xiaomi', name: '小米', icon: '📱' },
-          { id: 'huawei', name: '华为', icon: '📱' },
-          { id: 'samsung', name: '三星', icon: '📱' },
-          { id: 'oppo', name: 'OPPO', icon: '📱' },
-          { id: 'vivo', name: 'vivo', icon: '📱' },
-          { id: 'other-phone', name: '其他品牌', icon: '📱' }
-        ],
-        laptop: [
-          { id: 'macbook', name: 'MacBook', icon: '💻' },
-          { id: 'lenovo', name: '联想', icon: '💻' },
-          { id: 'dell', name: '戴尔', icon: '💻' },
-          { id: 'asus', name: '华硕', icon: '💻' },
-          { id: 'hp', name: '惠普', icon: '💻' },
-          { id: 'surface', name: 'Surface', icon: '💻' },
-          { id: 'other-laptop', name: '其他品牌', icon: '💻' }
-        ],
-        camera: [
-          { id: 'canon', name: '佳能', icon: '📷' },
-          { id: 'nikon', name: '尼康', icon: '📷' },
-          { id: 'sony', name: '索尼', icon: '📷' },
-          { id: 'fuji', name: '富士', icon: '📷' },
-          { id: 'panasonic', name: '松下', icon: '📷' },
-          { id: 'other-camera', name: '其他品牌', icon: '📷' }
-        ],
-        audio: [
-          { id: 'headphone', name: '耳机', icon: '🎧' },
-          { id: 'speaker', name: '音箱', icon: '🔊' },
-          { id: 'microphone', name: '麦克风', icon: '🎤' },
-          { id: 'soundcard', name: '声卡', icon: '🎵' },
-          { id: 'amplifier', name: '功放', icon: '📻' },
-          { id: 'other-audio', name: '其他设备', icon: '🎧' }
-        ],
-        smart: [
-          { id: 'apple-watch', name: 'Apple Watch', icon: '⌚' },
-          { id: 'mi-band', name: '小米手环', icon: '⌚' },
-          { id: 'huawei-watch', name: '华为手表', icon: '⌚' },
-          { id: 'fitbit', name: 'Fitbit', icon: '⌚' },
-          { id: 'garmin', name: 'Garmin', icon: '⌚' },
-          { id: 'other-smart', name: '其他设备', icon: '⌚' }
-        ]
-      },
       loading: false,
       uploading: false,
+      subcategories: [],
+      models: [],
       message: '',
       isError: false,
       showSuccessModal: false,
@@ -267,11 +223,10 @@ export default {
   },
   computed: {
     availableSubcategories() {
-      return this.subcategoryConfig[this.form.category] || []
+      return this.subcategories
     },
     availableModels() {
-      if (!this.form.subcategory) return []
-      return deviceConfig[this.form.category]?.[this.form.subcategory] || []
+      return this.models
     }
   },
   created() {
@@ -288,15 +243,26 @@ export default {
     }
   },
   methods: {
-    selectCategory(cat) {
+    async selectCategory(cat) {
       this.form.category = cat.id
       this.form.categoryName = cat.name
       this.form.subcategory = ''
       this.form.model = ''
+      this.subcategories = []
+      this.models = []
+      try {
+        const res = await getSubcategories(cat.id)
+        if (res.data.code === 200) this.subcategories = res.data.data
+      } catch {}
     },
-    selectSubcategory(id) {
+    async selectSubcategory(id) {
       this.form.subcategory = id
       this.form.model = ''
+      this.models = []
+      try {
+        const res = await getDeviceModels(this.form.category, id)
+        if (res.data.code === 200) this.models = res.data.data
+      } catch {}
     },
     async handleFileSelect(event) {
       const file = event.target.files[0]

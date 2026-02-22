@@ -27,8 +27,8 @@
           <header class="post-header">
             <h1 class="post-title">{{ post.title }}</h1>
             <div class="post-meta">
-              <img :src="post.authorAvatar || defaultAvatar" class="avatar" />
-              <span class="author-name">{{ post.authorName }}</span>
+              <img :src="post.authorAvatar || defaultAvatar" class="avatar" style="cursor:pointer" @click="$router.push(`/user/${post.authorId}`)" />
+              <span class="author-name author-link" @click="$router.push(`/user/${post.authorId}`)">{{ post.authorName }}</span>
               <span v-if="authorLevel" class="level-badge">{{ authorLevel }}</span>
               <span class="divider">·</span>
               <span class="category-tag">{{ post.categoryName }}</span>
@@ -128,17 +128,29 @@
               :key="comment.id" 
               class="comment-item"
             >
-              <img :src="comment.authorAvatar || defaultAvatar" class="avatar" />
+              <img :src="comment.authorAvatar || defaultAvatar" class="avatar" style="cursor:pointer" @click="$router.push(`/user/${comment.authorId}`)" />
               <div class="comment-content">
                 <div class="comment-header">
                   <span class="comment-author">{{ comment.authorName }}</span>
                   <span v-if="commentLevels[comment.authorId]" class="level-badge">{{ commentLevels[comment.authorId] }}</span>
                   <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
                 </div>
-                <p class="comment-text">{{ comment.content }}</p>
+                <p class="comment-text">
+                  <span v-if="comment.parentId" class="reply-prefix">回复 @{{ getParentAuthor(comment.parentId) }} </span>{{ comment.content }}
+                </p>
                 <div class="comment-actions">
-                  <button class="action-btn-sm">👍 {{ comment.likeCount }}</button>
-                  <button class="action-btn-sm">回复</button>
+                  <button class="action-btn-sm" :class="{ active: commentLikes[comment.id] }" @click="toggleCommentLike(comment)">
+                    {{ commentLikes[comment.id] ? '❤️' : '👍' }} {{ comment.likeCount || 0 }}
+                  </button>
+                  <button class="action-btn-sm" @click="startReply(comment)">回复</button>
+                </div>
+                <div v-if="replyTo && replyTo.id === comment.id" class="reply-input">
+                  <span class="reply-hint">回复 @{{ replyTo.authorName }}</span>
+                  <textarea v-model="replyContent" rows="2" placeholder="写下回复..."></textarea>
+                  <div class="reply-actions">
+                    <button @click="replyTo = null">取消</button>
+                    <button @click="submitReply(comment)">发送</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -229,7 +241,10 @@ import {
   unfavoritePost,
   checkFavorited,
   getUserLevel,
-  createReport
+  createReport,
+  likeComment,
+  unlikeComment,
+  getLikedComments
 } from '@/api'
 
 export default {
@@ -266,7 +281,11 @@ export default {
       commentLevels: {},
       // 举报
       showReportModal: false,
-      reportReason: ''
+      reportReason: '',
+      commentLikes: {},
+      replyTo: null,
+      replyContent: '',
+      _tick: 0
     }
   },
   computed: {
@@ -274,6 +293,7 @@ export default {
       return !!localStorage.getItem('user')
     },
     currentUser() {
+      void this._tick
       const user = localStorage.getItem('user')
       return user ? JSON.parse(user) : {}
     },
@@ -286,7 +306,12 @@ export default {
     this.loadComments()
     if (this.isLoggedIn) {
       this.checkUserActions()
+      this.loadCommentLikes()
     }
+    window.addEventListener('user-updated', this.onUserUpdated)
+  },
+  beforeUnmount() {
+    window.removeEventListener('user-updated', this.onUserUpdated)
   },
   methods: {
     // 显示提示消息
@@ -625,7 +650,79 @@ export default {
         this.currentImageIndex++
         this.currentPreviewImage = this.getImageUrl(this.imageList[this.currentImageIndex])
       }
-    }
+    },
+
+    // 加载评论点赞状态
+    async loadCommentLikes() {
+      const userId = this.currentUser?.id
+      if (!userId) return
+      try {
+        const res = await getLikedComments(userId)
+        if (res.data.code === 200) {
+          const map = {}
+          res.data.data.forEach(id => { map[id] = true })
+          this.commentLikes = map
+        }
+      } catch (e) {}
+    },
+
+    // 切换评论点赞
+    async toggleCommentLike(comment) {
+      if (!this.isLoggedIn) { this.$router.push('/login'); return }
+      const userId = this.currentUser.id
+      const liked = this.commentLikes[comment.id]
+      // 乐观更新
+      if (liked) {
+        const next = { ...this.commentLikes }
+        delete next[comment.id]
+        this.commentLikes = next
+        comment.likeCount = Math.max(0, (comment.likeCount || 0) - 1)
+        try { await unlikeComment(comment.id, userId) } catch (e) {
+          this.commentLikes = { ...this.commentLikes, [comment.id]: true }
+          comment.likeCount++
+        }
+      } else {
+        this.commentLikes = { ...this.commentLikes, [comment.id]: true }
+        comment.likeCount = (comment.likeCount || 0) + 1
+        try { await likeComment(comment.id, userId) } catch (e) {
+          const next = { ...this.commentLikes }
+          delete next[comment.id]
+          this.commentLikes = next
+          comment.likeCount--
+        }
+      }
+    },
+
+    // 开始回复
+    startReply(comment) {
+      if (!this.isLoggedIn) { this.$router.push('/login'); return }
+      this.replyTo = this.replyTo?.id === comment.id ? null : comment
+      this.replyContent = ''
+    },
+
+    // 提交回复
+    async submitReply(comment) {
+      if (!this.replyContent.trim()) return
+      const user = this.currentUser
+      await createComment({
+        postId: this.post.id,
+        content: this.replyContent,
+        authorId: user.id,
+        authorName: user.username,
+        authorAvatar: user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`,
+        parentId: comment.id
+      })
+      this.replyTo = null
+      this.replyContent = ''
+      this.loadComments()
+    },
+
+    // 获取父评论作者名
+    getParentAuthor(parentId) {
+      const parent = this.comments.find(c => c.id === parentId)
+      return parent ? parent.authorName : ''
+    },
+    onUserUpdated() { this._tick++ }
   }
 }
 </script>
@@ -705,6 +802,14 @@ export default {
 .author-name {
   color: #1e293b;
   font-weight: 500;
+}
+
+.author-link {
+  cursor: pointer;
+}
+
+.author-link:hover {
+  color: #2563eb;
 }
 
 .level-badge {
@@ -1174,6 +1279,69 @@ export default {
     0 6px 12px rgba(0, 0, 0, 0.08),
     0 0 0 1px rgba(0, 0, 0, 0.02);
   transform: translateY(-1px);
+}
+
+.action-btn-sm.active {
+  color: #ef4444;
+}
+
+.reply-prefix {
+  color: #2563eb;
+  font-size: 13px;
+  margin-right: 2px;
+}
+
+.reply-input {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.reply-hint {
+  font-size: 12px;
+  color: #64748b;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.reply-input textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 13px;
+  resize: none;
+}
+
+.reply-input textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.reply-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.reply-actions button {
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  background: white;
+  color: #64748b;
+}
+
+.reply-actions button:last-child {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
 }
 
 /* 响应式 */

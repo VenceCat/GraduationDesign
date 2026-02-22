@@ -2,12 +2,15 @@ package com.example.digitalforum.controller;
 
 import com.example.digitalforum.entity.User;
 import com.example.digitalforum.entity.Post;
+import com.example.digitalforum.repository.CommentRepository;
+import com.example.digitalforum.repository.NotificationRepository;
 import com.example.digitalforum.service.BrowseHistoryService;
 import com.example.digitalforum.service.LevelService;
 import com.example.digitalforum.service.UserService;
 import com.example.digitalforum.service.PostService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,10 +34,19 @@ public class UserController {
     private PostService postService;
 
     @Autowired
+    private CommentRepository commentRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
     private BrowseHistoryService browseHistoryService;
 
     @Autowired
     private LevelService levelService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Value("${file.upload-dir:./uploads/avatars}")
     private String uploadDir;
@@ -175,6 +187,10 @@ public class UserController {
                         }
                         postService.updatePost(post);
                     }
+                    if (avatarChanged) {
+                        commentRepository.updateAvatarByAuthorId(existingUser.getId(), existingUser.getAvatar());
+                        notificationRepository.updateAvatarByActorId(existingUser.getId(), existingUser.getAvatar());
+                    }
                 } catch (Exception e) {
                     System.err.println("更新帖子作者信息失败: " + e.getMessage());
                     e.printStackTrace();
@@ -199,6 +215,21 @@ public class UserController {
             result.put("code", 500);
             result.put("message", "更新失败：" + e.getMessage());
         }
+        return result;
+    }
+
+    @PatchMapping("/user/change-password")
+    public Map<String, Object> changePassword(@RequestBody Map<String, String> body) {
+        Map<String, Object> result = new HashMap<>();
+        Long id = Long.valueOf(body.get("id"));
+        User user = userService.findById(id);
+        if (user == null) { result.put("code", 404); result.put("message", "用户不存在"); return result; }
+        if (!passwordEncoder.matches(body.get("oldPassword"), user.getPassword())) {
+            result.put("code", 400); result.put("message", "原密码错误"); return result;
+        }
+        user.setPassword(passwordEncoder.encode(body.get("newPassword")));
+        userService.updateUser(user);
+        result.put("code", 200); result.put("message", "密码修改成功");
         return result;
     }
 

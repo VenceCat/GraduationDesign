@@ -19,6 +19,10 @@
           <span class="icon">✏️</span>
           <span class="text">编辑资料</span>
         </button>
+        <button class="edit-btn" style="margin-top:8px" @click="showPwdModal = true">
+          <span class="icon">🔒</span>
+          <span class="text">修改密码</span>
+        </button>
       </div>
 
       <!-- 统计信息：卡片式布局 -->
@@ -150,6 +154,36 @@
               </div>
             </TransitionGroup>
           </div>
+
+          <!-- 我的关注 -->
+          <div v-else-if="currentTab === 'following'" class="content-list">
+            <div v-if="following.length === 0" class="empty-state">
+              <div class="empty-illustration">➕</div>
+              <h3>还没有关注任何人</h3>
+            </div>
+            <div class="user-list">
+              <div v-for="u in following" :key="u.id" class="user-item">
+                <img :src="u.avatar || defaultAvatar" class="mini-avatar" style="cursor:pointer" @click="router.push(`/user/${u.id}`)" />
+                <span class="user-name user-link" @click="router.push(`/user/${u.id}`)">{{ u.username }}</span>
+                <button class="btn-msg" @click="router.push(`/messages/${u.id}`)">私信</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 我的粉丝 -->
+          <div v-else-if="currentTab === 'followers'" class="content-list">
+            <div v-if="followers.length === 0" class="empty-state">
+              <div class="empty-illustration">👥</div>
+              <h3>还没有粉丝</h3>
+            </div>
+            <div class="user-list">
+              <div v-for="u in followers" :key="u.id" class="user-item">
+                <img :src="u.avatar || defaultAvatar" class="mini-avatar" style="cursor:pointer" @click="router.push(`/user/${u.id}`)" />
+                <span class="user-name user-link" @click="router.push(`/user/${u.id}`)">{{ u.username }}</span>
+                <button class="btn-msg" @click="router.push(`/messages/${u.id}`)">私信</button>
+              </div>
+            </div>
+          </div>
         </template>
       </div>
     </div>
@@ -258,11 +292,42 @@
   </Transition>
 </Teleport>
 
+  <!-- 修改密码弹窗 -->
+  <Teleport to="body">
+    <Transition name="modal-fade">
+      <div v-if="showPwdModal" class="modal-overlay" @click.self="showPwdModal = false">
+        <div class="modal-content modal-edit">
+          <h3 class="modal-title">修改密码</h3>
+          <div class="edit-form">
+            <div class="form-group">
+              <label>原密码</label>
+              <input v-model="pwdForm.oldPassword" type="password" placeholder="请输入原密码" />
+            </div>
+            <div class="form-group">
+              <label>新密码</label>
+              <input v-model="pwdForm.newPassword" type="password" placeholder="请输入新密码" />
+            </div>
+            <div class="form-group">
+              <label>确认新密码</label>
+              <input v-model="pwdForm.confirmPassword" type="password" placeholder="请再次输入新密码" />
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-secondary" @click="showPwdModal = false" :disabled="pwdSaving">取消</button>
+            <button class="btn btn-primary" @click="submitPwd" :disabled="pwdSaving">
+              {{ pwdSaving ? '提交中...' : '确认修改' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
+
   </div>
 </template>
 
 <script setup>
-import { getUserInfo, updateUser, uploadAvatar } from '@/api'
+import { getUserInfo, updateUser, uploadAvatar, changePassword, getFollowCounts, getFollowers, getFollowing } from '@/api'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getPosts, deletePost as deletePostApi, getUserFavorites, unfavoritePost, getUserHistory, getUserLevel } from '@/api'
@@ -284,6 +349,9 @@ const postToDelete = ref(null)
 const saving = ref(false)
 const avatarFile = ref(null)
 const showSuccessModal = ref(false)
+const followCounts = ref({ followers: 0, following: 0 })
+const followers = ref([])
+const following = ref([])
 
 // 编辑表单状态
 const editForm = ref({
@@ -361,7 +429,7 @@ const saveProfile = async () => {
     if (res.data.code === 200) {
       // 更新本地存储
       localStorage.setItem('user', JSON.stringify(res.data.data))
-      // 显示成功弹窗（不再用 alert）
+      window.dispatchEvent(new CustomEvent('user-updated'))
       showSuccessModal.value = true
     } else {
       alert(res.data.message)
@@ -381,11 +449,37 @@ const closeSuccessAndRefresh = () => {
   window.location.href = window.location.href.split('?')[0] + '?t=' + Date.now()
 }
 
+// 修改密码
+const showPwdModal = ref(false)
+const pwdSaving = ref(false)
+const pwdForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
+
+const submitPwd = async () => {
+  if (!pwdForm.value.oldPassword || !pwdForm.value.newPassword) {
+    alert('请填写完整'); return
+  }
+  if (pwdForm.value.newPassword !== pwdForm.value.confirmPassword) {
+    alert('两次密码不一致'); return
+  }
+  pwdSaving.value = true
+  const res = await changePassword({ id: String(user.value.id), oldPassword: pwdForm.value.oldPassword, newPassword: pwdForm.value.newPassword })
+  pwdSaving.value = false
+  if (res.data.code === 200) {
+    alert('密码修改成功，请重新登录')
+    localStorage.removeItem('user')
+    router.push('/login')
+  } else {
+    alert(res.data.message)
+  }
+}
+
 // 标签配置
 const tabs = computed(() => [
   { key: 'posts', label: '我的发布', icon: '📝', count: myPosts.value.length },
   { key: 'favorites', label: '我的收藏', icon: '⭐', count: favorites.value.length },
-  { key: 'history', label: '浏览历史', icon: '🕐', count: history.value.length }
+  { key: 'history', label: '浏览历史', icon: '🕐', count: history.value.length },
+  { key: 'following', label: '我的关注', icon: '➕', count: followCounts.value.following },
+  { key: 'followers', label: '我的粉丝', icon: '👥', count: followCounts.value.followers }
 ])
 
 // 用户信息计算属性
@@ -464,6 +558,19 @@ const loadLevel = async () => {
   } catch (error) {
     console.error('加载等级失败', error)
   }
+}
+
+const loadFollowData = async () => {
+  try {
+    const [cr, fr, ing] = await Promise.all([
+      getFollowCounts(user.value.id),
+      getFollowers(user.value.id),
+      getFollowing(user.value.id)
+    ])
+    if (cr.data.code === 200) followCounts.value = cr.data.data
+    if (fr.data.code === 200) followers.value = fr.data.data
+    if (ing.data.code === 200) following.value = ing.data.data
+  } catch (e) {}
 }
 
 // 操作
@@ -570,6 +677,7 @@ onMounted(() => {
   loadFavorites()
   loadHistory()
   loadLevel()
+  loadFollowData()
 })
 </script>
 
@@ -815,17 +923,18 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px 24px;
+  gap: 6px;
+  padding: 10px 12px;
   background: transparent;
   border: none;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 14px;
   color: #64748b;
   cursor: pointer;
   transition: all 0.3s ease;
   font-weight: 500;
   position: relative;
+  white-space: nowrap;
 }
 
 .tab-btn:hover {
@@ -1145,6 +1254,14 @@ onMounted(() => {
   border-color: #fecaca;
   color: #dc2626;
 }
+
+.user-list { display: flex; flex-direction: column; gap: 4px; }
+.user-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: white; border-radius: 10px; border: 1px solid #f1f5f9; }
+.user-name { flex: 1; font-size: 14px; font-weight: 500; color: #1e293b; }
+.user-link { cursor: pointer; }
+.user-link:hover { color: #2563eb; }
+.btn-msg { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 6px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.btn-msg:hover { background: #2563eb; color: white; }
 
 /* 弹窗样式（与成功弹窗统一） */
 .modal-overlay {

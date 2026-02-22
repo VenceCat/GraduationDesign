@@ -13,6 +13,6 @@ public class AnnouncementController {
 
     @GetMapping("/announcements")
     public ResponseEntity<?> getAnnouncements() {
-        return ResponseEntity.ok(Map.of("code", 200, "data", announcementRepository.findAllByOrderByCreatedAtDesc()));
+        return ResponseEntity.ok(Map.of("code", 200, "data", announcementRepository.findAllByOrderByIsPinnedDescCreatedAtDesc()));
     }
 }

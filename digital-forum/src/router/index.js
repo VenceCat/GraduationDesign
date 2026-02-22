@@ -48,14 +48,34 @@ const routes = [
     component: () => import('../views/UserCenter.vue')
   },
   {
+    path: '/user/:id',
+    name: 'UserProfile',
+    component: () => import('../views/UserProfile.vue')
+  },
+  {
     path: '/my-posts',
     name: 'MyPosts',
     component: () => import('../views/UserCenter.vue')
   },
   {
+    path: '/messages',
+    name: 'Messages',
+    component: () => import('../views/Messages.vue')
+  },
+  {
+    path: '/messages/:userId',
+    name: 'MessagesWithUser',
+    component: () => import('../views/Messages.vue')
+  },
+  {
     path: '/device/:category/:brand/:model',
     name: 'DeviceBoard',
     component: () => import('../views/DeviceBoard.vue')
+  },
+  {
+    path: '/notifications',
+    name: 'Notifications',
+    component: () => import('../views/Notifications.vue')
   },
   {
     path: '/admin',

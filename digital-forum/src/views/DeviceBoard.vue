@@ -10,12 +10,12 @@
           </div>
           <div class="device-details">
             <h1 class="device-name">{{ deviceInfo.name }}</h1>
-            <table class="specs-table">
-              <tr v-for="(val, key) in deviceInfo.specs" :key="key">
-                <td class="spec-key">{{ key }}</td>
-                <td class="spec-val">{{ val }}</td>
-              </tr>
-            </table>
+            <div class="specs-grid" :class="{ 'two-col': deviceInfo.specs.length > 6 }">
+              <div v-for="(s, i) in deviceInfo.specs" :key="i" class="spec-row">
+                <span class="spec-key">{{ s.key }}</span>
+                <span class="spec-val">{{ s.value }}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -174,29 +174,32 @@ onMounted(async () => {
   text-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
-.specs-table {
-  border-collapse: collapse;
-  width: 100%;
+.specs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
 }
 
-.specs-table tr {
+.specs-grid.two-col {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+}
+
+.spec-row {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
   border-bottom: 1px solid rgba(255,255,255,0.15);
 }
 
-.specs-table tr:last-child {
-  border-bottom: none;
-}
-
 .spec-key {
-  padding: 6px 12px 6px 0;
   font-size: 13px;
   opacity: 0.8;
   white-space: nowrap;
-  width: 80px;
+  min-width: 70px;
+  flex-shrink: 0;
 }
 
 .spec-val {
-  padding: 6px 0;
   font-size: 13px;
   font-weight: 500;
 }

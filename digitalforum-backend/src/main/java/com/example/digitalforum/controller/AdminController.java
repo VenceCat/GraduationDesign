@@ -214,6 +214,14 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("code", 200));
     }
 
+    @PatchMapping("/announcements/{id}/pin")
+    public ResponseEntity<?> togglePin(@PathVariable Long id, @RequestParam Long userId) {
+        if (!isAdmin(userId)) return ResponseEntity.status(403).body("Forbidden");
+        Announcement a = announcementRepository.findById(id).orElseThrow();
+        a.setIsPinned(!Boolean.TRUE.equals(a.getIsPinned()));
+        return ResponseEntity.ok(Map.of("code", 200, "data", announcementRepository.save(a)));
+    }
+
     // ===== 子分类管理 =====
     @GetMapping("/subcategories/{categoryId}")
     public ResponseEntity<?> getAdminSubcategories(@PathVariable String categoryId, @RequestParam Long userId) {

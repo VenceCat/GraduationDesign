@@ -229,6 +229,14 @@ export function deleteAnnouncement(userId, id) {
     return api.delete(`/admin/announcements/${id}`, { params: { userId } })
 }
 
+export function toggleAnnouncementPin(userId, id) {
+    return api.patch(`/admin/announcements/${id}/pin`, null, { params: { userId } })
+}
+
+export function changePassword(data) {
+    return api.patch('/user/change-password', data)
+}
+
 // ========== 设备型号相关 ==========
 export function getDeviceModels(category, brand) {
     return api.get(`/devices/${category}/${brand}`)
@@ -279,5 +287,56 @@ export function deleteSubcategory(userId, id) {
 export function createReport(data) {
     return api.post('/reports', data)
 }
+
+// ========== 关注相关 ==========
+export function followUser(followerId, followingId) {
+    return api.post('/follow', null, { params: { followerId, followingId } })
+}
+export function unfollowUser(followerId, followingId) {
+    return api.delete('/follow', { params: { followerId, followingId } })
+}
+export function checkFollowing(followerId, followingId) {
+    return api.get('/follow/check', { params: { followerId, followingId } })
+}
+export function getFollowCounts(userId) {
+    return api.get(`/follow/counts/${userId}`)
+}
+export function getFollowers(userId) {
+    return api.get(`/follow/followers/${userId}`)
+}
+export function getFollowing(userId) {
+    return api.get(`/follow/following/${userId}`)
+}
+
+// ========== 私信相关 ==========
+export function sendMessage(data) {
+    return api.post('/messages', data)
+}
+export function getConversation(userId, otherId) {
+    return api.get('/messages/conversation', { params: { userId, otherId } })
+}
+export function getConversations(userId) {
+    return api.get(`/messages/conversations/${userId}`)
+}
+export function getUnreadCount(userId) {
+    return api.get(`/messages/unread/${userId}`)
+}
+
+// ========== 评论点赞 ==========
+export function likeComment(commentId, userId) {
+    return api.post('/comment-likes', { commentId, userId })
+}
+export function unlikeComment(commentId, userId) {
+    return api.delete('/comment-likes', { data: { commentId, userId } })
+}
+export function getLikedComments(userId) {
+    return api.get(`/comment-likes/user/${userId}`)
+}
+
+// ========== 通知相关 ==========
+export function getNotifications(userId) { return api.get(`/notifications/${userId}`) }
+export function getNotificationUnread(userId) { return api.get(`/notifications/unread/${userId}`) }
+export function markNotificationRead(id) { return api.patch(`/notifications/${id}/read`) }
+export function markAllNotificationsRead(userId) { return api.patch(`/notifications/read-all/${userId}`) }
 
 export default api

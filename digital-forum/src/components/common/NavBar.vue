@@ -51,7 +51,12 @@
           <router-link to="/create" class="create-btn">
             ✏️ 发帖
           </router-link>
-          
+
+          <router-link to="/notifications" class="notif-btn">
+            🔔
+            <span v-if="unreadCount > 0" class="notif-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+          </router-link>
+
           <div class="user-menu" @click.stop="toggleDropdown">
             <img :src="currentUser.avatar || defaultAvatar" class="user-avatar" />
             <span class="username">{{ currentUser.username }}</span>
@@ -91,7 +96,7 @@
 </template>
 
 <script>
-import { getUserInfo } from '@/api'
+import { getUserInfo, getNotificationUnread, getUnreadCount } from '@/api'
 
 export default {
   name: 'NavBar',
@@ -100,6 +105,9 @@ export default {
       searchKeyword: '',
       showDropdown: false,
       showCategory: false,
+      unreadCount: 0,
+      _tick: 0,
+      _pollTimer: null,
       defaultAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=default',
       categories: [
         { id: 'phone', name: '手机数码', icon: '📱' },
@@ -115,6 +123,7 @@ export default {
       return !!localStorage.getItem('user')
     },
     currentUser() {
+      void this._tick
       const user = localStorage.getItem('user')
       if (user) {
         const parsed = JSON.parse(user)
@@ -161,10 +170,23 @@ export default {
       if (!e.target.closest('.category-dropdown')) {
         this.showCategory = false
       }
-    }
+    },
+    async loadUnread() {
+      if (!this.isLoggedIn) return
+      const { id } = JSON.parse(localStorage.getItem('user'))
+      try {
+        const [r1, r2] = await Promise.all([getNotificationUnread(id), getUnreadCount(id)])
+        const n = r1.data?.data ?? 0
+        const m = r2.data?.data ?? 0
+        this.unreadCount = n + m
+      } catch {}
+    },
+    onUserUpdated() { this._tick++ }
   },
   mounted() {
     document.addEventListener('click', this.handleClickOutside)
+    window.addEventListener('unread-refresh', this.loadUnread)
+    window.addEventListener('user-updated', this.onUserUpdated)
     const user = localStorage.getItem('user')
     if (user) {
       const { id } = JSON.parse(user)
@@ -175,10 +197,15 @@ export default {
           window.location.href = '/login'
         }
       }).catch(() => {})
+      this.loadUnread()
+      this._pollTimer = setInterval(this.loadUnread, 30000)
     }
   },
   beforeUnmount() {
     document.removeEventListener('click', this.handleClickOutside)
+    window.removeEventListener('unread-refresh', this.loadUnread)
+    window.removeEventListener('user-updated', this.onUserUpdated)
+    if (this._pollTimer) clearInterval(this._pollTimer)
   }
 }
 </script>
@@ -474,5 +501,30 @@ export default {
 .dropdown-divider {
   height: 1px;
   background: #e2e8f0;
+}
+
+.notif-btn {
+  position: relative;
+  font-size: 20px;
+  text-decoration: none;
+  line-height: 1;
+  padding: 4px;
+}
+
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  background: #ef4444;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
 }
 </style>

@@ -121,10 +121,14 @@ public class DeviceModelService {
             result.put("key", m.getModelKey());
             result.put("name", m.getModelName());
             result.put("imageUrl", m.getImageUrl());
-            Map<String, String> specsMap = new LinkedHashMap<>();
-            deviceSpecRepository.findByModelIdOrderBySortOrder(m.getId())
-                .forEach(s -> specsMap.put(s.getSpecKey(), s.getSpecValue()));
-            result.put("specs", specsMap);
+            List<Map<String, String>> specsList = new ArrayList<>();
+            deviceSpecRepository.findByModelIdOrderBySortOrder(m.getId()).forEach(s -> {
+                Map<String, String> entry = new LinkedHashMap<>();
+                entry.put("key", s.getSpecKey());
+                entry.put("value", s.getSpecValue());
+                specsList.add(entry);
+            });
+            result.put("specs", specsList);
             return result;
         }).orElse(null);
     }
