@@ -2,6 +2,9 @@ package com.example.digitalforum.repository;
 
 import com.example.digitalforum.entity.Post;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
@@ -35,4 +38,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     List<Post> findTop200ByOrderByCreatedAtDesc();
     List<Post> findTop10ByOrderByViewCountDesc();
+
+    @Query("SELECT p FROM Post p WHERE p.createdAt >= :since ORDER BY (p.viewCount + p.likeCount * 2 + p.commentCount) DESC")
+    List<Post> findHotSince(@Param("since") LocalDateTime since, org.springframework.data.domain.Pageable pageable);
 }

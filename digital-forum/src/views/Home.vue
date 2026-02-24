@@ -12,6 +12,7 @@
           </div>
         </div>
       </div>
+      <div class="content-layout">
       <main class="main-area">
         <!-- 顶部操作栏：增加粘性定位和玻璃拟态 -->
         <div class="top-bar">
@@ -90,6 +91,43 @@
           </div>
         </div>
       </main>
+
+      <!-- 右侧边栏 -->
+      <aside class="sidebar">
+        <!-- 综合热门 -->
+        <div class="sidebar-card">
+          <div class="sidebar-title">📈 综合热门</div>
+          <div v-for="(post, i) in hotTop5" :key="post.id" class="hot-item" @click="goToDetail(post.id)">
+            <span class="hot-rank" :class="'rank-' + (i+1)">{{ i + 1 }}</span>
+            <span class="hot-title">{{ post.title }}</span>
+          </div>
+          <div v-if="!hotTop5.length" class="sidebar-empty">暂无数据</div>
+        </div>
+
+        <!-- 分类快速导航 -->
+        <div class="sidebar-card">
+          <div class="sidebar-title">📂 分类导航</div>
+          <div class="cat-nav-grid">
+            <div v-for="cat in sidebarCategories" :key="cat.id" class="cat-nav-item" @click="$router.push('/category/' + cat.id)">
+              <span class="cat-nav-icon">{{ cat.icon }}</span>
+              <span class="cat-nav-name">{{ cat.name }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 产品评分榜 -->
+        <div class="sidebar-card" v-if="topRated.length">
+          <div class="sidebar-title">⭐ 产品评分榜</div>
+          <div v-for="item in topRated.slice(0, 5)" :key="item.deviceId" class="hot-item"
+               @click="$router.push('/device/' + item.category + '/' + item.brand + '/' + item.modelKey)">
+            <span class="rating-score">{{ item.avgScore }}</span>
+            <span class="hot-title">{{ item.name }}</span>
+          </div>
+          <div class="sidebar-more" @click="$router.push('/leaderboard')">查看完整排行榜 →</div>
+        </div>
+
+      </aside>
+      </div>
     </div>
   </div>
 </template>
@@ -97,7 +135,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getPosts, getAnnouncements } from '@/api'
+import { getPosts, getAnnouncements, getHotToday, getTopRated } from '@/api'
 
 const router = useRouter()
 
@@ -105,6 +143,8 @@ const loading = ref(true)
 const currentTab = ref('latest')
 const posts = ref([])
 const announcements = ref([])
+const hotToday = ref([])
+const topRated = ref([])
 
 // 常量
 const defaultAvatar = ref('https://api.dicebear.com/7.x/avataaars/svg?seed=default')
@@ -126,7 +166,25 @@ const categoryColors = {
   default: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
 }
 
-// 计算属性
+const sidebarCategories = [
+  { id: 'phone', name: '手机数码', icon: '📱' },
+  { id: 'laptop', name: '笔记本', icon: '💻' },
+  { id: 'camera', name: '摄影', icon: '📷' },
+  { id: 'audio', name: '音频', icon: '🎧' },
+  { id: 'smart', name: '智能穿戴', icon: '⌚' }
+]
+
+const hotTop5 = computed(() => {
+  return [...posts.value]
+    .sort((a, b) => (b.likeCount * 3 + b.commentCount * 2 + b.viewCount) - (a.likeCount * 3 + a.commentCount * 2 + a.viewCount))
+    .slice(0, 5)
+})
+
+const todayPosts = computed(() => {
+  const today = new Date().toDateString()
+  return posts.value.filter(p => new Date(p.createdAt).toDateString() === today).length
+})
+
 const sortedPosts = computed(() => {
   const postsCopy = [...posts.value]
   let sorted
@@ -197,6 +255,8 @@ const formatNumber = (num) => {
 onMounted(() => {
   loadPosts()
   getAnnouncements().then(r => { if (r.data.code === 200) announcements.value = r.data.data }).catch(() => {})
+  getHotToday().then(r => { if (r.data.code === 200) hotToday.value = r.data.data }).catch(() => {})
+  getTopRated().then(r => { if (r.data.code === 200) topRated.value = r.data.data }).catch(() => {})
 })
 </script>
 
@@ -218,12 +278,145 @@ onMounted(() => {
   padding: 0 20px;
 }
 
+.content-layout {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sidebar-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.sidebar-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.hot-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  cursor: pointer;
+  border-bottom: 1px solid #f8fafc;
+}
+
+.hot-item:last-child { border-bottom: none; }
+
+.hot-item:hover .hot-title { color: #2563eb; }
+
+.hot-rank {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rank-1 { background: #ef4444; color: white; }
+.rank-2 { background: #f97316; color: white; }
+.rank-3 { background: #eab308; color: white; }
+
+.hot-title {
+  font-size: 13px;
+  color: #374151;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s;
+}
+
+.sidebar-empty {
+  font-size: 13px;
+  color: #94a3b8;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.cat-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.cat-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.cat-nav-item:hover { background: #f1f5f9; }
+
+.cat-nav-icon { font-size: 20px; }
+
+.cat-nav-name {
+  font-size: 11px;
+  color: #475569;
+  font-weight: 500;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 13px;
+  color: #64748b;
+  border-bottom: 1px solid #f8fafc;
+}
+
+.stat-row:last-child { border-bottom: none; }
+
+.stat-val {
+  font-weight: 700;
+  color: #2563eb;
+}
+
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+}
+
 /* ========== 顶部操作栏：玻璃拟态效果 ========== */
 .top-bar {
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(226, 232, 240, 0.8);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 12px;
   margin-bottom: 24px;
   /* 统一的三层柔和阴影 */
@@ -250,7 +443,7 @@ onMounted(() => {
   padding: 10px 18px;
   background: transparent;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 14px;
   color: #64748b;
   cursor: pointer;
@@ -406,7 +599,7 @@ onMounted(() => {
 .post-card {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -593,7 +786,7 @@ onMounted(() => {
   text-align: center;
   padding: 80px 20px;
   background: white;
-  border-radius: 16px;
+  border-radius: 12px;
   border: 2px dashed #e2e8f0;
   box-shadow: 
     0 1px 3px rgba(0, 0, 0, 0.04),
@@ -633,7 +826,7 @@ onMounted(() => {
 
 .announcement-box {
   background: #eff6ff; border: 1px solid #bfdbfe;
-  border-radius: 10px; margin-bottom: 16px; overflow: hidden;
+  border-radius: 12px; margin-bottom: 16px; overflow: hidden;
 }
 .ann-header {
   padding: 8px 16px; font-size: 13px; font-weight: 700;
@@ -655,4 +848,27 @@ onMounted(() => {
 .ann-tag { flex-shrink: 0; font-size: 13px; }
 .ann-title { font-weight: 600; flex-shrink: 0; }
 .ann-content { color: #3b82f6; }
+
+.sidebar-more {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #2563eb;
+  cursor: pointer;
+  text-align: right;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+.sidebar-more:hover { text-decoration: underline; }
+
+.rating-score {
+  min-width: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f59e0b;
+  background: #fffbeb;
+  border-radius: 4px;
+  padding: 1px 5px;
+  text-align: center;
+  flex-shrink: 0;
+}
 </style>

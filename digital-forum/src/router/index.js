@@ -73,9 +73,24 @@ const routes = [
     component: () => import('../views/DeviceBoard.vue')
   },
   {
+    path: '/feed',
+    name: 'FollowFeed',
+    component: () => import('../views/FollowFeed.vue')
+  },
+  {
     path: '/notifications',
     name: 'Notifications',
     component: () => import('../views/Notifications.vue')
+  },
+  {
+    path: '/compare',
+    name: 'DeviceCompare',
+    component: () => import('../views/DeviceCompare.vue')
+  },
+  {
+    path: '/leaderboard',
+    name: 'RatingLeaderboard',
+    component: () => import('../views/RatingLeaderboard.vue')
   },
   {
     path: '/admin',

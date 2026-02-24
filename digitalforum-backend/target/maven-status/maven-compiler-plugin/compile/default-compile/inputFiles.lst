@@ -8,6 +8,7 @@ E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digi
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\entity\Announcement.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\controller\FollowController.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\entity\Notification.java
+E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\service\AiService.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\repository\UserFollowRepository.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\controller\AnnouncementController.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\entity\User.java
@@ -23,6 +24,7 @@ E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digi
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\service\UserService.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\config\SecurityConfig.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\entity\Message.java
+E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\entity\DeviceRating.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\controller\PostController.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\repository\NotificationRepository.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\repository\BrowseHistoryRepository.java
@@ -45,6 +47,8 @@ E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digi
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\entity\Comment.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\dto\InteractionRequest.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\repository\SubcategoryRepository.java
+E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\controller\RatingController.java
+E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\repository\DeviceRatingRepository.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\service\LevelService.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\service\DeviceModelService.java
 E:\Project\Graduation Design\digitalforum-backend\src\main\java\com\example\digitalforum\controller\ReportController.java

@@ -1,6 +1,7 @@
 package com.example.digitalforum.controller;
 
 import com.example.digitalforum.entity.Post;
+import com.example.digitalforum.service.AiService;
 import com.example.digitalforum.service.BrowseHistoryService;
 import com.example.digitalforum.service.PostService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
-import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,9 @@ public class PostController {
 
     @Autowired
     private BrowseHistoryService browseHistoryService;
+
+    @Autowired
+    private AiService aiService;
 
     @Value("${file.post-image-dir:./uploads/post-images}")
     private String postImageDir;
@@ -198,6 +202,34 @@ public class PostController {
             result.put("code", 400);
             result.put("message", "更新失败: " + e.getMessage());
         }
+        return result;
+    }
+
+    // 今日热门帖子
+    @GetMapping("/posts/hot-today")
+    public Map<String, Object> getHotToday() {
+        Map<String, Object> result = new HashMap<>();
+        LocalDateTime since = LocalDateTime.now().minusDays(7);
+        List<Post> posts = postService.getHotSince(since, 10);
+        result.put("code", 200);
+        result.put("data", posts);
+        return result;
+    }
+
+    // AI摘要
+    @GetMapping("/posts/{id}/summary")
+    public Map<String, Object> getSummary(@PathVariable Long id) {
+        Map<String, Object> result = new HashMap<>();
+        Optional<Post> postOpt = postService.getPostById(id);
+        if (!postOpt.isPresent()) {
+            result.put("code", 404);
+            result.put("message", "帖子不存在");
+            return result;
+        }
+        Post post = postOpt.get();
+        String summary = aiService.summarize(post.getTitle(), post.getContent());
+        result.put("code", 200);
+        result.put("data", summary);
         return result;
     }
 

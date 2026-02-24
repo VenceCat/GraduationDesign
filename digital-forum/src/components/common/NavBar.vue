@@ -21,28 +21,13 @@
       <!-- 导航链接 -->
       <div class="nav-links">
         <router-link to="/" class="nav-link">首页</router-link>
-        
-        <!-- 分类下拉菜单 -->
-        <div class="category-dropdown" @click.stop="toggleCategory">
-          <span class="nav-link category-trigger">
-            分类
-            <span class="arrow" :class="{ open: showCategory }">▼</span>
-          </span>
-          
-          <!-- 分类弹出框 -->
-          <div class="category-panel" v-show="showCategory">
-            <div 
-              v-for="cat in categories" 
-              :key="cat.id" 
-              class="category-option"
-              @click="selectCategory(cat.id)"
-            >
-              <span class="cat-icon">{{ cat.icon }}</span>
-              <span class="cat-name">{{ cat.name }}</span>
-            </div>
-          </div>
-        </div>
+        <router-link v-if="isLoggedIn" to="/feed" class="nav-link">关注动态</router-link>
       </div>
+
+      <!-- 汉堡按钮（移动端） -->
+      <button class="hamburger" @click="toggleMobileMenu" aria-label="菜单">
+        <span></span><span></span><span></span>
+      </button>
 
       <!-- 用户区域 -->
       <div class="nav-actions">
@@ -93,6 +78,31 @@
       </div>
     </div>
   </nav>
+
+  <!-- 移动端全屏菜单 -->
+  <transition name="mobile-menu">
+    <div v-if="showMobileMenu" class="mobile-overlay" @click.self="showMobileMenu = false">
+      <div class="mobile-menu">
+        <div class="mobile-menu-header">
+          <span class="logo-text">极客数谈</span>
+          <button class="close-btn" @click="showMobileMenu = false">✕</button>
+        </div>
+        <router-link to="/" class="mobile-link" @click="showMobileMenu = false">🏠 首页</router-link>
+        <router-link v-if="isLoggedIn" to="/feed" class="mobile-link" @click="showMobileMenu = false">📰 关注动态</router-link>
+        <div class="mobile-divider"></div>
+        <template v-if="isLoggedIn">
+          <router-link to="/create" class="mobile-link mobile-link-primary" @click="showMobileMenu = false">✏️ 发帖</router-link>
+          <router-link to="/user" class="mobile-link" @click="showMobileMenu = false">👤 个人中心</router-link>
+          <router-link to="/notifications" class="mobile-link" @click="showMobileMenu = false">🔔 消息通知</router-link>
+          <div class="mobile-link mobile-link-danger" @click="handleLogout">🚪 退出登录</div>
+        </template>
+        <template v-else>
+          <router-link to="/login" class="mobile-link" @click="showMobileMenu = false">登录</router-link>
+          <router-link to="/register" class="mobile-link mobile-link-primary" @click="showMobileMenu = false">注册</router-link>
+        </template>
+      </div>
+    </div>
+  </transition>
 </template>
 
 <script>
@@ -104,18 +114,11 @@ export default {
     return {
       searchKeyword: '',
       showDropdown: false,
-      showCategory: false,
+      showMobileMenu: false,
       unreadCount: 0,
       _tick: 0,
       _pollTimer: null,
-      defaultAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=default',
-      categories: [
-        { id: 'phone', name: '手机数码', icon: '📱' },
-        { id: 'laptop', name: '笔记本电脑', icon: '💻' },
-        { id: 'camera', name: '摄影器材', icon: '📷' },
-        { id: 'audio', name: '音频设备', icon: '🎧' },
-        { id: 'smart', name: '智能穿戴', icon: '⌚' }
-      ]
+      defaultAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'
     }
   },
   computed: {
@@ -135,7 +138,15 @@ export default {
       return {}
     }
   },
+  watch: {
+    $route() {
+      this.showMobileMenu = false
+    }
+  },
   methods: {
+    toggleMobileMenu() {
+      this.showMobileMenu = !this.showMobileMenu
+    },
     handleSearch() {
       if (this.searchKeyword.trim()) {
         this.$router.push({ path: '/search', query: { q: this.searchKeyword } })
@@ -143,15 +154,6 @@ export default {
     },
     toggleDropdown() {
       this.showDropdown = !this.showDropdown
-      this.showCategory = false
-    },
-    toggleCategory() {
-      this.showCategory = !this.showCategory
-      this.showDropdown = false
-    },
-    selectCategory(categoryId) {
-      this.showCategory = false
-      this.$router.push(`/category/${categoryId}`)
     },
     handleLogout() {
       localStorage.removeItem('user')
@@ -166,9 +168,6 @@ export default {
     handleClickOutside(e) {
       if (!e.target.closest('.user-menu')) {
         this.showDropdown = false
-      }
-      if (!e.target.closest('.category-dropdown')) {
-        this.showCategory = false
       }
     },
     async loadUnread() {
@@ -320,75 +319,6 @@ export default {
   background: rgba(37, 99, 235, 0.08);
 }
 
-/* 分类下拉菜单 */
-.category-dropdown {
-  position: relative;
-}
-
-.category-trigger {
-  user-select: none;
-}
-
-.category-trigger .arrow {
-  font-size: 10px;
-  transition: transform 0.2s;
-}
-
-.category-trigger .arrow.open {
-  transform: rotate(180deg);
-}
-
-.category-panel {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: 12px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  padding: 8px;
-  min-width: 180px;
-  z-index: 100;
-}
-
-.category-panel::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%) rotate(45deg);
-  width: 12px;
-  height: 12px;
-  background: white;
-  border-left: 1px solid #e2e8f0;
-  border-top: 1px solid #e2e8f0;
-}
-
-.category-option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.category-option:hover {
-  background: #f1f5f9;
-}
-
-.cat-icon {
-  font-size: 20px;
-}
-
-.cat-name {
-  font-size: 14px;
-  color: #1e293b;
-  font-weight: 500;
-}
 
 .nav-actions {
   display: flex;
@@ -527,4 +457,107 @@ export default {
   justify-content: center;
   padding: 0 3px;
 }
+
+/* 汉堡按钮 */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.hamburger span {
+  display: block;
+  height: 2px;
+  background: #1e293b;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+
+@media (max-width: 768px) {
+  .hamburger { display: flex; }
+  .nav-links, .search-box { display: none; }
+  .nav-actions .create-btn,
+  .nav-actions .notif-btn,
+  .nav-actions .user-menu,
+  .nav-actions .btn { display: none; }
+}
+
+/* 移动端全屏菜单 */
+.mobile-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 2000;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mobile-menu {
+  width: 280px;
+  height: 100%;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.mobile-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: #64748b;
+  padding: 4px;
+}
+
+.mobile-link {
+  display: block;
+  padding: 14px 20px;
+  font-size: 15px;
+  color: #374151;
+  text-decoration: none;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.mobile-link:hover { background: #f8fafc; }
+
+.mobile-link-primary {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.mobile-link-danger { color: #ef4444; }
+
+.mobile-divider {
+  height: 8px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mobile-menu-enter-active,
+.mobile-menu-leave-active { transition: opacity 0.25s; }
+.mobile-menu-enter-from,
+.mobile-menu-leave-to { opacity: 0; }
+.mobile-menu-enter-active .mobile-menu,
+.mobile-menu-leave-active .mobile-menu { transition: transform 0.25s; }
+.mobile-menu-enter-from .mobile-menu,
+.mobile-menu-leave-to .mobile-menu { transform: translateX(100%); }
 </style>

@@ -23,5 +23,10 @@ spring:
 # 新增：头像存储路径配置（与UserController中的@Value对应）
 file:
   upload-dir: ./uploads/avatars
+
+ai:
+  api-key: 89a6064c-fe58-4e37-8f50-35d4110056a3
+  api-url: https://ark.cn-beijing.volces.com/api/v3/chat/completions
+  model: ep-20260223165716-lqnrf
   # Windows绝对路径示例（如需使用，注释掉上一行，取消下面这行注释）：
   # upload-dir: C:/Users/你的用户名/Desktop/digitalforum/uploads/avatars

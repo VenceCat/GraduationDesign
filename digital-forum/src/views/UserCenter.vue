@@ -701,7 +701,7 @@ onMounted(() => {
   gap: 28px;
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 32px;
   margin-bottom: 24px;
   /* 统一的三层阴影 */
@@ -776,7 +776,7 @@ onMounted(() => {
 .level-badge {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 500;
   background: #e8f4fd;
@@ -808,7 +808,7 @@ onMounted(() => {
   padding: 10px 20px;
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 14px;
   color: #64748b;
   cursor: pointer;
@@ -842,7 +842,7 @@ onMounted(() => {
 .stat-card {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 20px;
   display: flex;
   align-items: center;
@@ -954,7 +954,7 @@ onMounted(() => {
   font-size: 11px;
   padding: 2px 6px;
   background: rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
+  border-radius: 8px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -963,7 +963,7 @@ onMounted(() => {
 .content-wrapper {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 24px;
   min-height: 400px;
   box-shadow: 
@@ -1256,7 +1256,7 @@ onMounted(() => {
 }
 
 .user-list { display: flex; flex-direction: column; gap: 4px; }
-.user-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: white; border-radius: 10px; border: 1px solid #f1f5f9; }
+.user-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: white; border-radius: 8px; border: 1px solid #f1f5f9; }
 .user-name { flex: 1; font-size: 14px; font-weight: 500; color: #1e293b; }
 .user-link { cursor: pointer; }
 .user-link:hover { color: #2563eb; }
@@ -1281,7 +1281,7 @@ onMounted(() => {
 
 .modal-content {
   background: white;
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 40px;
   text-align: center;
   max-width: 400px;
@@ -1350,7 +1350,7 @@ onMounted(() => {
 .modal-actions .btn {
   flex: 1;
   padding: 12px 24px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;

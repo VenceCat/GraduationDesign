@@ -87,6 +87,16 @@
               <span class="action-text">举报</span>
             </button>
           </div>
+
+          <!-- AI摘要 -->
+          <div class="ai-section">
+            <button class="ai-btn" @click="loadAiSummary" :disabled="aiLoading">
+              {{ aiLoading ? '⏳ 生成中...' : '✨ 生成AI摘要' }}
+            </button>
+            <div v-if="aiSummary" class="ai-summary">
+              <span class="ai-label">AI摘要：</span>{{ aiSummary }}
+            </div>
+          </div>
         </article>
 
         <!-- 评论区 -->
@@ -140,7 +150,7 @@
                 </p>
                 <div class="comment-actions">
                   <button class="action-btn-sm" :class="{ active: commentLikes[comment.id] }" @click="toggleCommentLike(comment)">
-                    {{ commentLikes[comment.id] ? '❤️' : '👍' }} {{ comment.likeCount || 0 }}
+                    {{ commentLikes[comment.id] ? '❤️' : '👍' }} {{ (comment.likeCount || 0) + (commentLikes[comment.id] ? 1 : 0) }}
                   </button>
                   <button class="action-btn-sm" @click="startReply(comment)">回复</button>
                 </div>
@@ -244,7 +254,8 @@ import {
   createReport,
   likeComment,
   unlikeComment,
-  getLikedComments
+  getLikedComments,
+  getPostSummary
 } from '@/api'
 
 export default {
@@ -285,7 +296,10 @@ export default {
       commentLikes: {},
       replyTo: null,
       replyContent: '',
-      _tick: 0
+      _tick: 0,
+      // AI摘要
+      aiSummary: '',
+      aiLoading: false
     }
   },
   computed: {
@@ -676,19 +690,15 @@ export default {
         const next = { ...this.commentLikes }
         delete next[comment.id]
         this.commentLikes = next
-        comment.likeCount = Math.max(0, (comment.likeCount || 0) - 1)
         try { await unlikeComment(comment.id, userId) } catch (e) {
           this.commentLikes = { ...this.commentLikes, [comment.id]: true }
-          comment.likeCount++
         }
       } else {
         this.commentLikes = { ...this.commentLikes, [comment.id]: true }
-        comment.likeCount = (comment.likeCount || 0) + 1
         try { await likeComment(comment.id, userId) } catch (e) {
           const next = { ...this.commentLikes }
           delete next[comment.id]
           this.commentLikes = next
-          comment.likeCount--
         }
       }
     },
@@ -722,7 +732,19 @@ export default {
       const parent = this.comments.find(c => c.id === parentId)
       return parent ? parent.authorName : ''
     },
-    onUserUpdated() { this._tick++ }
+    onUserUpdated() { this._tick++ },
+
+    async loadAiSummary() {
+      if (this.aiLoading) return
+      this.aiLoading = true
+      try {
+        const res = await getPostSummary(this.$route.params.id)
+        if (res.data.code === 200) this.aiSummary = res.data.data
+      } catch (e) {
+        this.aiSummary = 'AI摘要生成失败，请稍后重试'
+      }
+      this.aiLoading = false
+    }
   }
 }
 </script>
@@ -815,7 +837,7 @@ export default {
 .level-badge {
   display: inline-block;
   padding: 1px 7px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 11px;
   background: #e8f4fd;
   color: #1a73e8;
@@ -1310,7 +1332,7 @@ export default {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 8px;
   font-size: 13px;
   resize: none;
@@ -1330,7 +1352,7 @@ export default {
 
 .reply-actions button {
   padding: 5px 14px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 13px;
   cursor: pointer;
   border: 1px solid #e2e8f0;
@@ -1428,7 +1450,7 @@ export default {
   background: rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
   padding: 12px 24px;
-  border-radius: 24px;
+  border-radius: 12px;
 }
 
 .nav-btn {
@@ -1481,4 +1503,34 @@ export default {
     font-size: 16px;
   }
 }
+
+/* ========== AI摘要 ========== */
+.ai-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+.ai-btn {
+  padding: 8px 18px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.ai-btn:hover { opacity: 0.85; }
+.ai-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.ai-summary {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+  border-left: 3px solid #7c3aed;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: #4c1d95;
+  line-height: 1.7;
+}
+.ai-label { font-weight: 600; margin-right: 6px; }
 </style>

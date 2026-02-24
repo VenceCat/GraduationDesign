@@ -9,42 +9,26 @@
         {{ message }}
       </div>
 
-      <form @submit.prevent="handleRegister">
+      <el-form @submit.prevent="handleRegister" :model="form">
         <div class="form-group">
           <label>用户名</label>
-          <input 
-            type="text" 
-            v-model="form.username" 
-            placeholder="请输入用户名"
-            required
-          />
+          <el-input v-model="form.username" placeholder="请输入用户名" size="large" />
         </div>
-        
+
         <div class="form-group">
           <label>邮箱</label>
-          <input 
-            type="email" 
-            v-model="form.email" 
-            placeholder="请输入邮箱"
-            required
-          />
+          <el-input v-model="form.email" type="email" placeholder="请输入邮箱" size="large" />
         </div>
-        
+
         <div class="form-group">
           <label>密码</label>
-          <input 
-            type="password" 
-            v-model="form.password" 
-            placeholder="请输入密码"
-            required
-          />
+          <el-input v-model="form.password" type="password" placeholder="请输入密码" size="large" show-password />
         </div>
-        
-        <button type="submit" class="submit-btn" :disabled="loading">
-          <span v-if="loading" class="btn-spinner"></span>
-          <span>{{ loading ? '注册中...' : '注册' }}</span>
-        </button>
-      </form>
+
+        <el-button type="primary" class="submit-btn" :loading="loading" @click="handleRegister" size="large" style="width:100%;margin-top:8px;height:48px;font-size:15px;font-weight:600;">
+          {{ loading ? '注册中...' : '注册' }}
+        </el-button>
+      </el-form>
       
       <p class="footer-text">
         已有账户？<router-link to="/login">立即登录</router-link>
@@ -118,7 +102,7 @@ export default {
   background: white;
   border: 1px solid #e2e8f0;
   /* 统一的圆角 */
-  border-radius: 20px;
+  border-radius: 16px;
   padding: 48px;
   text-align: center;
   /* 三层阴影体系（与个人中心、登录页完全一致） */
@@ -156,7 +140,7 @@ h1 {
 /* 消息提示优化 */
 .message {
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   margin-bottom: 24px;
   font-size: 14px;
   background: #f0fdf4;
@@ -201,7 +185,7 @@ input {
   height: 48px;
   padding: 0 16px;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 15px;
   background: #fafafa;
   transition: all 0.2s;
@@ -227,7 +211,7 @@ input:focus {
   background: #2563eb;
   color: white;
   border: none;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;

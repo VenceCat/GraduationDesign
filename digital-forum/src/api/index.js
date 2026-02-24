@@ -339,4 +339,30 @@ export function getNotificationUnread(userId) { return api.get(`/notifications/u
 export function markNotificationRead(id) { return api.patch(`/notifications/${id}/read`) }
 export function markAllNotificationsRead(userId) { return api.patch(`/notifications/read-all/${userId}`) }
 
+// ========== 评分相关 ==========
+export function getDeviceRating(deviceId, userId = null) {
+    return api.get(`/ratings/device/${deviceId}`, { params: userId ? { userId } : {} })
+}
+export function rateDevice(deviceId, userId, score, comment = null) {
+    return api.post('/ratings', { deviceId, userId, score, comment })
+}
+export function getTopRated(category = null) {
+    return api.get('/ratings/top', { params: category ? { category } : {} })
+}
+
+// ========== 今日热门 ==========
+export function getHotToday() {
+    return api.get('/posts/hot-today')
+}
+
+// ========== AI摘要 ==========
+export function getPostSummary(postId) {
+    return api.get(`/posts/${postId}/summary`, { timeout: 30000 })
+}
+
+// ========== 产品对比 ==========
+export function compareDevices(ids) {
+    return api.post('/devices/compare', ids)
+}
+
 export default api

@@ -20,6 +20,71 @@
         </div>
       </div>
 
+      <!-- 产品评分 -->
+      <div v-if="deviceInfo" class="rating-card">
+        <div class="rating-card-title">产品评分</div>
+        <div class="rating-aggregate">
+          <span class="rating-avg-num">{{ ratingCount > 0 ? rating : '—' }}</span>
+          <div class="rating-aggregate-right">
+            <div class="stars-display">
+              <span v-for="i in 5" :key="i" class="star-display" :class="{ filled: i <= Math.round(rating) }">★</span>
+            </div>
+            <span class="rating-count-text">{{ ratingCount > 0 ? ratingCount + ' 人评分' : '暂无评分' }}</span>
+          </div>
+        </div>
+        <div class="rating-divider"></div>
+        <div class="rating-user-area">
+          <span class="rating-user-label">{{ userScore > 0 && !pendingScore ? '你的评分：' : '点击星星评分：' }}</span>
+          <span class="stars-interactive">
+            <span
+              v-for="i in 5" :key="i"
+              class="star-interactive"
+              :class="{ filled: i <= (hoverScore || pendingScore || userScore) }"
+              @click="pendingScore = i"
+              @mouseenter="hoverScore = i"
+              @mouseleave="hoverScore = 0"
+            >★</span>
+          </span>
+          <span v-if="userScore > 0 && !pendingScore" class="user-score-badge">已评 {{ userScore }} 星</span>
+          <button v-if="reviews.length > 0 && !pendingScore" class="view-reviews-btn" @click="showReviews = true">查看用户评价 ({{ reviews.length }})</button>
+        </div>
+        <div v-if="pendingScore" class="comment-area">
+          <textarea v-model="reviewComment" placeholder="分享你的使用体验（选填）" class="comment-input" rows="3"></textarea>
+          <div class="comment-actions">
+            <button class="cancel-btn" @click="pendingScore = 0; reviewComment = ''">取消</button>
+            <button class="submit-btn" @click="submitRating">提交评价</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 用户评价弹窗 -->
+      <teleport to="body">
+        <div v-if="showReviews" class="modal-overlay" @click.self="showReviews = false">
+          <div class="modal-box">
+            <div class="modal-header">
+              <span class="modal-title">用户评价 ({{ reviews.length }})</span>
+              <button class="modal-close" @click="showReviews = false">✕</button>
+            </div>
+            <div class="modal-body">
+              <div v-if="reviews.length === 0" class="modal-empty">暂无评价</div>
+              <div v-for="r in reviews" :key="r.id" class="review-item">
+                <img :src="r.avatar || defaultAvatar" class="review-avatar" @error="e => e.target.src = defaultAvatar" />
+                <div class="review-content">
+                  <div class="review-header">
+                    <span class="review-username">{{ r.username }}</span>
+                    <span class="review-stars">
+                      <span v-for="i in 5" :key="i" class="review-star" :class="{ filled: i <= r.score }">★</span>
+                    </span>
+                    <span class="review-date">{{ formatTime(r.createdAt) }}</span>
+                  </div>
+                  <p class="review-text">{{ r.comment }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </teleport>
+
       <!-- 帖子列表 -->
       <div v-if="loading" class="skeleton-list">
         <div v-for="i in 3" :key="i" class="skeleton-card">
@@ -70,7 +135,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getPostsByModel, getDeviceModel } from '@/api'
+import { getPostsByModel, getDeviceModel, getDeviceRating, rateDevice } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -79,8 +144,47 @@ const loading = ref(true)
 const posts = ref([])
 const deviceInfo = ref(null)
 const defaultAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'
+const rating = ref(0)
+const ratingCount = ref(0)
+const userScore = ref(0)
+const hoverScore = ref(0)
+const pendingScore = ref(0)
+const reviewComment = ref('')
+const reviews = ref([])
+const showReviews = ref(false)
 
 const { category, brand, model } = route.params
+
+const currentUser = () => {
+  const u = localStorage.getItem('user')
+  return u ? JSON.parse(u) : null
+}
+
+const loadRating = async (deviceId) => {
+  const user = currentUser()
+  try {
+    const res = await getDeviceRating(deviceId, user?.id || null)
+    if (res.data.code === 200) {
+      rating.value = res.data.average
+      ratingCount.value = res.data.count
+      userScore.value = res.data.userScore || 0
+      reviews.value = res.data.reviews || []
+    }
+  } catch (e) {}
+}
+
+const submitRating = async () => {
+  const user = currentUser()
+  if (!user) { router.push('/login'); return }
+  if (!deviceInfo.value?.id || !pendingScore.value) return
+  try {
+    await rateDevice(deviceInfo.value.id, user.id, pendingScore.value, reviewComment.value || null)
+    userScore.value = pendingScore.value
+    pendingScore.value = 0
+    reviewComment.value = ''
+    await loadRating(deviceInfo.value.id)
+  } catch (e) {}
+}
 
 const formatTime = (time) => {
   if (!time) return ''
@@ -102,7 +206,10 @@ onMounted(async () => {
       getDeviceModel(category, brand, model)
     ])
     if (postsRes.data.code === 200) posts.value = postsRes.data.data
-    if (deviceRes.data.code === 200) deviceInfo.value = deviceRes.data.data
+    if (deviceRes.data.code === 200) {
+      deviceInfo.value = deviceRes.data.data
+      if (deviceInfo.value?.id) await loadRating(deviceInfo.value.id)
+    }
   } catch (e) {
     console.error('加载失败', e)
   }
@@ -125,7 +232,7 @@ onMounted(async () => {
 
 .device-card {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 32px;
   margin-bottom: 24px;
   color: white;
@@ -142,7 +249,7 @@ onMounted(async () => {
   flex-shrink: 0;
   max-width: 200px;
   background: rgba(255,255,255,0.2);
-  border-radius: 16px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -155,7 +262,7 @@ onMounted(async () => {
   max-height: 200px;
   width: auto;
   height: auto;
-  border-radius: 16px;
+  border-radius: 12px;
   display: block;
 }
 
@@ -215,7 +322,7 @@ onMounted(async () => {
   text-align: center;
   padding: 60px 20px;
   background: white;
-  border-radius: 16px;
+  border-radius: 12px;
   border: 2px dashed #e2e8f0;
 }
 
@@ -237,7 +344,7 @@ onMounted(async () => {
 .post-card {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 20px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -304,7 +411,7 @@ onMounted(async () => {
 
 .skeleton-card {
   background: white;
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 20px;
   border: 1px solid #e2e8f0;
 }
@@ -327,7 +434,7 @@ onMounted(async () => {
   padding: 10px 20px;
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 14px;
   color: #64748b;
   cursor: pointer;
@@ -338,4 +445,87 @@ onMounted(async () => {
   color: #2563eb;
   border-color: #2563eb;
 }
+
+.rating-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.rating-card-title { font-size: 15px; font-weight: 600; color: #1e293b; margin-bottom: 14px; }
+.rating-aggregate { display: flex; align-items: center; gap: 16px; }
+.rating-avg-num { font-size: 48px; font-weight: 700; color: #f59e0b; line-height: 1; }
+.rating-aggregate-right { display: flex; flex-direction: column; gap: 4px; }
+.stars-display { display: flex; gap: 3px; }
+.star-display { font-size: 20px; color: #d1d5db; }
+.star-display.filled { color: #f59e0b; }
+.rating-count-text { font-size: 13px; color: #94a3b8; }
+.rating-divider { height: 1px; background: #f1f5f9; margin: 14px 0; }
+.rating-user-area { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rating-user-label { font-size: 14px; color: #64748b; }
+.stars-interactive { display: flex; gap: 4px; }
+.star-interactive {
+  font-size: 28px;
+  color: #d1d5db;
+  cursor: pointer;
+  transition: color 0.15s, transform 0.15s;
+  line-height: 1;
+}
+.star-interactive.filled { color: #f59e0b; }
+.star-interactive:hover { transform: scale(1.2); color: #f59e0b; }
+.user-score-badge {
+  padding: 3px 10px;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.comment-area { margin-top: 12px; }
+.comment-input {
+  width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+  font-size: 14px; resize: vertical; outline: none; box-sizing: border-box;
+}
+.comment-input:focus { border-color: #2563eb; }
+.comment-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.cancel-btn { padding: 7px 16px; background: white; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; color: #64748b; cursor: pointer; }
+.submit-btn { padding: 7px 16px; background: #2563eb; border: none; border-radius: 8px; font-size: 13px; color: white; cursor: pointer; font-weight: 500; }
+.submit-btn:hover { background: #1d4ed8; }
+
+.view-reviews-btn {
+  margin-left: auto; padding: 5px 14px; background: #eff6ff; color: #2563eb;
+  border: 1px solid #bfdbfe; border-radius: 20px; font-size: 13px; cursor: pointer;
+}
+.view-reviews-btn:hover { background: #dbeafe; }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+  z-index: 2000; display: flex; align-items: center; justify-content: center;
+}
+.modal-box {
+  background: white; border-radius: 14px; width: 520px; max-width: 92vw;
+  max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.modal-title { font-size: 16px; font-weight: 600; color: #1e293b; }
+.modal-close { background: none; border: none; font-size: 18px; color: #94a3b8; cursor: pointer; padding: 2px 6px; }
+.modal-close:hover { color: #1e293b; }
+.modal-body { overflow-y: auto; padding: 8px 20px 20px; }
+.modal-empty { text-align: center; padding: 40px; color: #94a3b8; }
+.review-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f1f5f9; }
+.review-item:last-child { border-bottom: none; padding-bottom: 0; }
+.review-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; }
+.review-content { flex: 1; min-width: 0; }
+.review-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.review-username { font-size: 14px; font-weight: 600; color: #1e293b; }
+.review-stars { display: flex; gap: 1px; }
+.review-star { font-size: 13px; color: #d1d5db; }
+.review-star.filled { color: #f59e0b; }
+.review-date { font-size: 12px; color: #94a3b8; margin-left: auto; }
+.review-text { font-size: 14px; color: #475569; line-height: 1.6; margin: 0; }
 </style>

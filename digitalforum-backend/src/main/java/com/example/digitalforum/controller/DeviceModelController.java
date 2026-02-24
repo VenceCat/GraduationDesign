@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 public class DeviceModelController {
@@ -71,6 +72,15 @@ public class DeviceModelController {
         String filename = UUID.randomUUID() + (ext != null ? "." + ext : "");
         file.transferTo(new File(dir, filename));
         return ResponseEntity.ok(Map.of("code", 200, "url", "/device-images/" + filename));
+    }
+
+    @PostMapping("/api/devices/compare")
+    public ResponseEntity<?> compareModels(@RequestBody List<Long> ids) {
+        List<Map<String, Object>> data = ids.stream()
+                .map(id -> deviceModelService.getModelById(id))
+                .filter(m -> m != null)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(Map.of("code", 200, "data", data));
     }
 
     public static class DeviceModelRequest {

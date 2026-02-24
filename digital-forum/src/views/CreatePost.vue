@@ -408,7 +408,7 @@ export default {
   padding: 10px 20px;
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 14px;
   color: #64748b;
   cursor: pointer;
@@ -433,7 +433,7 @@ export default {
 .create-card {
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 20px;
+  border-radius: 16px;
   padding: 40px;
   box-shadow: 
     0 1px 3px rgba(0, 0, 0, 0.04),
@@ -474,7 +474,7 @@ h1 {
   align-items: center;
   gap: 10px;
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: 8px;
   margin-bottom: 24px;
   background: #fef2f2;
   color: #dc2626;
@@ -544,7 +544,7 @@ label {
   padding: 16px;
   background: #f8fafc;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
@@ -615,7 +615,7 @@ label {
   padding: 10px 16px;
   background: #f8fafc;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
   font-size: 13px;
@@ -664,7 +664,7 @@ label {
   width: 100%;
   padding: 14px 16px;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 15px;
   transition: all 0.2s;
   background: #fafafa;
@@ -706,7 +706,7 @@ label {
 .image-item {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   background: #f8fafc;
   border: 2px solid #e2e8f0;
@@ -785,7 +785,7 @@ label {
   padding: 14px 20px;
   background: #f8fafc;
   border: 2px dashed #cbd5e1;
-  border-radius: 12px;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
   font-size: 14px;
@@ -840,7 +840,7 @@ label {
   justify-content: center;
   gap: 8px;
   padding: 12px 28px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -918,7 +918,7 @@ label {
 
 .modal-content {
   background: white;
-  border-radius: 20px;
+  border-radius: 16px;
   padding: 40px;
   text-align: center;
   max-width: 400px;

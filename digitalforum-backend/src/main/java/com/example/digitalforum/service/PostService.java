@@ -3,7 +3,9 @@ package com.example.digitalforum.service;
 import com.example.digitalforum.entity.Post;
 import com.example.digitalforum.repository.PostRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -77,5 +79,9 @@ public class PostService {
     // 根据分类、子分类和型号获取帖子
     public List<Post> getPostsByModel(String category, String subcategory, String model) {
         return postRepository.findByCategoryAndSubcategoryAndModelOrderByCreatedAtDesc(category, subcategory, model);
+    }
+
+    public List<Post> getHotSince(LocalDateTime since, int limit) {
+        return postRepository.findHotSince(since, PageRequest.of(0, limit));
     }
 }
