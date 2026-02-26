@@ -83,6 +83,11 @@ const routes = [
     component: () => import('../views/Notifications.vue')
   },
   {
+    path: '/devices',
+    name: 'DeviceBrowser',
+    component: () => import('../views/DeviceBrowser.vue')
+  },
+  {
     path: '/compare',
     name: 'DeviceCompare',
     component: () => import('../views/DeviceCompare.vue')

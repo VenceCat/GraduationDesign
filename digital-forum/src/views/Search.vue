@@ -2,6 +2,7 @@
   <div class="search-page">
     <div class="container">
       <div class="search-header">
+        <button class="back-btn" @click="goBack">← 返回</button>
         <h1>搜索结果</h1>
         <p>关键词：<span class="keyword">{{ keyword }}</span></p>
       </div>
@@ -45,11 +46,6 @@
         </div>
       </div>
 
-      <div class="back-btn-wrapper">
-        <button class="back-btn" @click="$router.push('/')">
-          ← 返回首页
-        </button>
-      </div>
     </div>
   </div>
 </template>
@@ -79,6 +75,13 @@ export default {
     }
   },
   methods: {
+    goBack() {
+      if (window.history.state?.back) {
+        this.$router.go(-1)
+      } else {
+        this.$router.push('/')
+      }
+    },
     async search() {
       this.loading = true
       try {
@@ -122,6 +125,10 @@ export default {
 
 .search-header {
   margin-bottom: 24px;
+}
+
+.search-header .back-btn {
+  margin-bottom: 16px;
 }
 
 .search-header h1 {

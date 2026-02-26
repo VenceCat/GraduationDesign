@@ -1,0 +1,253 @@
+@startuml 后端类图
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam class {
+    BackgroundColor #FEFEFE
+    BorderColor #444444
+    ArrowColor #555555
+}
+skinparam packageStyle rectangle
+title 数字论坛系统 - 后端类图 (核心模块)
+
+package "controller" {
+    class UserController {
+        - userService: UserService
+        - postRepository: PostRepository
+        - commentRepository: CommentRepository
+        - notificationRepository: NotificationRepository
+        --
+        + test(): ResponseEntity
+        + register(User): ResponseEntity
+        + login(Map): ResponseEntity
+        + getUserInfo(Long): ResponseEntity
+        + updateUser(User): ResponseEntity
+        + changePassword(Map): ResponseEntity
+        + getHistory(Long): ResponseEntity
+        + getUserLevel(Long): ResponseEntity
+        + uploadAvatar(MultipartFile): ResponseEntity
+    }
+
+    class PostController {
+        - postService: PostService
+        - browseHistoryService: BrowseHistoryService
+        - aiService: AiService
+        --
+        + getPostsByUserId(Long): ResponseEntity
+        + createPost(Post): ResponseEntity
+        + getAllPosts(): ResponseEntity
+        + getPostById(Long, Long): ResponseEntity
+        + updatePost(Long, Post): ResponseEntity
+        + deletePost(Long): ResponseEntity
+        + getPostsByCategory(String): ResponseEntity
+        + getHotPosts(): ResponseEntity
+        + getPostSummary(Long): ResponseEntity
+        + uploadPostImage(MultipartFile): ResponseEntity
+    }
+
+    class CommentController {
+        - commentService: CommentService
+        - postRepository: PostRepository
+        - commentRepository: CommentRepository
+        - notificationRepository: NotificationRepository
+        --
+        + createComment(Comment): ResponseEntity
+        + getCommentsByPost(Long): ResponseEntity
+        + deleteComment(Long): ResponseEntity
+    }
+
+    class LikeController {
+        - likeService: LikeService
+        - postRepository: PostRepository
+        - commentLikeRepository: CommentLikeRepository
+        - notificationRepository: NotificationRepository
+        --
+        + likePost(InteractionRequest): ResponseEntity
+        + unlikePost(Long, Long): ResponseEntity
+        + checkLike(Long, Long): ResponseEntity
+        + likeComment(Map): ResponseEntity
+        + unlikeComment(Long, Long): ResponseEntity
+        + getLikedComments(Long): ResponseEntity
+    }
+
+    class AdminController {
+        - postRepository: PostRepository
+        - userRepository: UserRepository
+        - commentRepository: CommentRepository
+        - accessLogRepository: AccessLogRepository
+        --
+        + getStats(Long): ResponseEntity
+        + getStatsDetail(Long): ResponseEntity
+        + getLogs(Long): ResponseEntity
+        + detectAnomalies(Long): ResponseEntity
+        + getAllUsers(Long): ResponseEntity
+        + banUser(Long, Long): ResponseEntity
+        + unbanUser(Long, Long): ResponseEntity
+        + getAllPosts(Long): ResponseEntity
+        + deletePost(Long, Long): ResponseEntity
+        + pinPost(Long, Long): ResponseEntity
+        - isAdmin(Long): boolean
+    }
+}
+
+package "service" {
+    class UserService {
+        - userRepository: UserRepository
+        --
+        + register(User): User
+        + login(String, String): User
+        + findById(Long): Optional<User>
+        + existsByUsername(String): boolean
+        + existsByEmail(String): boolean
+        + updateUser(User): User
+    }
+
+    class PostService {
+        - postRepository: PostRepository
+        --
+        + createPost(Post): Post
+        + getAllPosts(): List<Post>
+        + getPostById(Long): Optional<Post>
+        + getPostsByCategory(String): List<Post>
+        + searchPosts(String): List<Post>
+        + incrementViewCount(Long): void
+        + deletePost(Long): void
+        + updatePost(Post): Post
+        + getHotSince(LocalDateTime, int): List<Post>
+    }
+
+    class CommentService {
+        - commentRepository: CommentRepository
+        - postRepository: PostRepository
+        --
+        + createComment(Comment): Comment
+        + getCommentsByPostId(Long): List<Comment>
+        + getCommentCount(Long): long
+        + deleteComment(Long): void
+    }
+
+    class LikeService {
+        - postLikeRepository: PostLikeRepository
+        - postRepository: PostRepository
+        --
+        + likePost(Long, Long): void
+        + unlikePost(Long, Long): void
+        + isLiked(Long, Long): boolean
+    }
+
+    class FavoriteService {
+        - postFavoriteRepository: PostFavoriteRepository
+        - postRepository: PostRepository
+        --
+        + addFavorite(Long, Long): void
+        + removeFavorite(Long, Long): void
+        + isFavorited(Long, Long): boolean
+        + getUserFavorites(Long): List<Post>
+    }
+
+    class LevelService {
+        - postRepository: PostRepository
+        - postLikeRepository: PostLikeRepository
+        - postFavoriteRepository: PostFavoriteRepository
+        --
+        + getUserLevel(Long): Map<String, Object>
+    }
+
+    class BrowseHistoryService {
+        - browseHistoryRepository: BrowseHistoryRepository
+        - postRepository: PostRepository
+        --
+        + record(Long, Long): void
+        + getHistory(Long): List<Post>
+    }
+
+    class AiService {
+        - apiKey: String
+        - cache: Map<Long, String>
+        --
+        + summarize(String, String): String
+    }
+
+    class DeviceModelService {
+        - deviceModelRepository: DeviceModelRepository
+        - deviceSpecRepository: DeviceSpecRepository
+        --
+        + getModels(String, String): List<Map>
+        + getModelByKey(String, String, String): Map
+        + createModel(DeviceModel, List<DeviceSpec>): DeviceModel
+        + updateModel(Long, DeviceModel, List<DeviceSpec>): DeviceModel
+        + deleteModel(Long): void
+    }
+}
+
+package "entity" {
+    class User {
+        + id: Long
+        + username: String
+        + email: String
+        + password: String
+        + avatar: String
+        + banned: Boolean
+        + createdAt: LocalDateTime
+    }
+
+    class Post {
+        + id: Long
+        + title: String
+        + content: String
+        + category: String
+        + subcategory: String
+        + authorId: Long
+        + authorName: String
+        + viewCount: Integer
+        + likeCount: Integer
+        + commentCount: Integer
+        + pinned: Boolean
+        + createdAt: LocalDateTime
+    }
+
+    class Comment {
+        + id: Long
+        + postId: Long
+        + content: String
+        + authorId: Long
+        + parentId: Long
+        + likeCount: Integer
+        + createdAt: LocalDateTime
+    }
+
+    class Notification {
+        + id: Long
+        + userId: Long
+        + type: String
+        + actorId: Long
+        + targetId: Long
+        + isRead: Boolean
+        + createdAt: LocalDateTime
+    }
+}
+
+package "dto" {
+    class InteractionRequest {
+        + postId: Long
+        + userId: Long
+    }
+}
+
+' Controller -> Service 依赖
+UserController --> UserService
+PostController --> PostService
+PostController --> BrowseHistoryService
+PostController --> AiService
+CommentController --> CommentService
+LikeController --> LikeService
+
+' Service -> Entity 使用
+UserService ..> User
+PostService ..> Post
+CommentService ..> Comment
+
+' Controller 使用 DTO
+LikeController ..> InteractionRequest
+
+@enduml

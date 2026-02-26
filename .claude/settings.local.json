@@ -4,7 +4,8 @@
       "Bash(cd:*)",
       "Bash(tail:*)",
       "Bash(cd \"E:/Project/Graduation Design/digital-forum\" && node -e \"require\\('element-plus'\\); console.log\\('ok'\\)\" 2>&1)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(ls:*)"
     ]
   }
 }

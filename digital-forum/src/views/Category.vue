@@ -1,6 +1,13 @@
 <template>
   <div class="category-page">
     <div class="container">
+      <div class="back-btn-wrapper">
+        <button class="back-btn" @click="goBack">
+          <span class="icon">←</span>
+          <span>返回</span>
+        </button>
+      </div>
+
       <!-- 分类头部：添加渐变背景 -->
       <div class="category-header" :style="getHeaderStyle(categoryId)">
         <div class="header-content">
@@ -38,38 +45,15 @@
         </button>
       </div>
 
-      <!-- 设备型号卡片 -->
-      <div v-if="currentModels.length > 0" class="model-grid">
-        <div
+      <!-- 设备型号列表 -->
+      <div v-if="currentModels.length > 0" class="model-list">
+        <button
           v-for="model in currentModels"
           :key="model.key"
-          class="model-card"
+          class="model-pill"
           @click="router.push(`/device/${categoryId}/${selectedSubcategory}/${model.key}`)"
         >
-          <div class="model-name">{{ model.name }}</div>
-          <div class="model-card-actions" @click.stop>
-            <button
-              class="compare-btn"
-              :class="{ selected: compareList.some(m => m.id === model.id) }"
-              @click="toggleCompare(model)"
-              :disabled="compareList.length >= 3 && !compareList.some(m => m.id === model.id)"
-            >
-              {{ compareList.some(m => m.id === model.id) ? '✓ 已选' : '+ 对比' }}
-            </button>
-            <div class="model-arrow">→</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 对比栏 -->
-      <div v-if="compareList.length > 0" class="compare-bar">
-        <span class="compare-bar-label">已选 {{ compareList.length }}/3：</span>
-        <span v-for="m in compareList" :key="m.id" class="compare-tag">
-          {{ m.name }}
-          <button @click="toggleCompare(m)">×</button>
-        </span>
-        <button class="compare-go-btn" @click="goCompare" :disabled="compareList.length < 2">
-          开始对比
+          {{ model.name }}
         </button>
       </div>
 
@@ -138,13 +122,6 @@
         </div>
       </div>
 
-      <!-- 返回按钮：移到顶部统一风格 -->
-      <div class="back-btn-wrapper">
-        <button class="back-btn" @click="router.push('/')">
-          <span class="icon">←</span>
-          <span>返回首页</span>
-        </button>
-      </div>
     </div>
   </div>
 </template>
@@ -157,13 +134,20 @@ import { getPostsByCategory, getPostsByCategoryAndSubcategory, getDeviceModels, 
 const route = useRoute()
 const router = useRouter()
 
+const goBack = () => {
+  if (window.history.state?.back) {
+    router.go(-1)
+  } else {
+    router.push('/')
+  }
+}
+
 // 状态
 const loading = ref(true)
 const posts = ref([])
 const selectedSubcategory = ref(null)
 const currentModels = ref([])
 const subcategories = ref([])
-const compareList = ref([])
 
 // 常量
 const defaultAvatar = 'https://api.dicebear.com/7.x/avataaars/svg?seed=default'
@@ -230,20 +214,6 @@ const selectSubcategory = async (subcategoryId) => {
 
 const goToDetail = (id) => {
   router.push(`/post/${id}`)
-}
-
-const toggleCompare = (model) => {
-  const idx = compareList.value.findIndex(m => m.id === model.id)
-  if (idx >= 0) {
-    compareList.value.splice(idx, 1)
-  } else if (compareList.value.length < 3) {
-    compareList.value.push(model)
-  }
-}
-
-const goCompare = () => {
-  const ids = compareList.value.map(m => m.id).join(',')
-  router.push(`/compare?ids=${ids}`)
 }
 
 const handleAvatarError = (e) => {
@@ -447,49 +417,37 @@ watch(categoryId, async (id) => {
   font-size: 14px;
 }
 
-/* 设备型号卡片网格 */
-.model-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.model-card {
+/* 设备型号胶囊列表 */
+.model-list {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 12px;
+  margin-bottom: 16px;
+  scrollbar-width: none;
+}
+.model-list::-webkit-scrollbar { display: none; }
+
+.model-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 7px 18px;
   background: white;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
   cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
-
-.model-card:hover {
+.model-pill:hover {
   border-color: #2563eb;
   color: #2563eb;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(37,99,235,0.15);
-}
-
-.model-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: inherit;
-}
-
-.model-arrow {
-  font-size: 14px;
-  opacity: 0.5;
-  transition: transform 0.2s;
-}
-
-.model-card:hover .model-arrow {
-  opacity: 1;
-  transform: translateX(3px);
+  background: #eff6ff;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(37,99,235,0.15);
 }
 
 /* 骨架屏 */
@@ -831,59 +789,4 @@ watch(categoryId, async (id) => {
 }
 
 /* 对比功能 */
-.model-card-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-.compare-btn {
-  font-size: 12px;
-  padding: 3px 10px;
-  border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background: white;
-  color: #64748b;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.compare-btn.selected { background: #2563eb; color: white; border-color: #2563eb; }
-.compare-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.compare-bar {
-  position: fixed;
-  bottom: 0; left: 0; right: 0;
-  background: white;
-  border-top: 1px solid #e2e8f0;
-  padding: 12px 24px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  z-index: 200;
-  box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
-}
-.compare-bar-label { font-size: 14px; color: #64748b; font-weight: 500; }
-.compare-tag {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  background: #eff6ff;
-  border-radius: 20px;
-  font-size: 13px;
-  color: #2563eb;
-}
-.compare-tag button { background: none; border: none; cursor: pointer; color: #94a3b8; font-size: 14px; line-height: 1; }
-.compare-go-btn {
-  margin-left: auto;
-  padding: 8px 20px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  font-weight: 500;
-}
-.compare-go-btn:disabled { background: #94a3b8; cursor: not-allowed; }
 </style>

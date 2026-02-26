@@ -28,10 +28,10 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public User login(String username, String password) {
-        Optional<User> userOpt = userRepository.findByUsername(username);
+    public User login(String email, String password) {
+        Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isEmpty()) {
-            throw new RuntimeException("用户不存在");
+            throw new RuntimeException("该邮箱未注册");
         }
         User user = userOpt.get();
         // 使用 BCrypt 验证密码

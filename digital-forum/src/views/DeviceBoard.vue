@@ -1,6 +1,10 @@
 <template>
   <div class="device-board">
     <div class="container">
+      <div class="back-btn-wrapper">
+        <button class="back-btn" @click="router.go(-1)">← 返回</button>
+      </div>
+
       <!-- 设备信息卡片 -->
       <div class="device-card" v-if="deviceInfo">
         <div class="device-card-inner">
@@ -9,7 +13,17 @@
             <div v-else class="image-placeholder">{{ deviceInfo.name.charAt(0) }}</div>
           </div>
           <div class="device-details">
-            <h1 class="device-name">{{ deviceInfo.name }}</h1>
+            <div class="device-name-row">
+              <h1 class="device-name">{{ deviceInfo.name }}</h1>
+              <button
+                v-if="otherModels.length > 0"
+                class="compare-trigger-btn"
+                :class="{ active: showCompare }"
+                @click="showCompare = !showCompare"
+              >
+                ⇄ 对比参数
+              </button>
+            </div>
             <div class="specs-grid" :class="{ 'two-col': deviceInfo.specs.length > 6 }">
               <div v-for="(s, i) in deviceInfo.specs" :key="i" class="spec-row">
                 <span class="spec-key">{{ s.key }}</span>
@@ -17,6 +31,33 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- 对比选择区 -->
+        <div v-if="showCompare && otherModels.length > 0" class="compare-section">
+          <div class="compare-section-header">
+            <span class="compare-section-title">与同类型设备对比</span>
+            <span class="compare-section-hint">最多再选 {{ 2 - compareList.length }} 款</span>
+          </div>
+          <div class="compare-model-list">
+            <button
+              v-for="m in otherModels"
+              :key="m.id"
+              class="compare-chip"
+              :class="{ selected: compareList.some(c => c.id === m.id) }"
+              :disabled="compareList.length >= 2 && !compareList.some(c => c.id === m.id)"
+              @click="toggleCompare(m)"
+            >
+              {{ m.name }}
+            </button>
+          </div>
+          <button
+            v-if="compareList.length > 0"
+            class="compare-go-btn"
+            @click="goCompare"
+          >
+            开始对比（已选 {{ compareList.length + 1 }} 款）→
+          </button>
         </div>
       </div>
 
@@ -125,9 +166,6 @@
         </div>
       </div>
 
-      <div class="back-btn-wrapper">
-        <button class="back-btn" @click="router.go(-1)">← 返回</button>
-      </div>
     </div>
   </div>
 </template>
@@ -135,7 +173,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getPostsByModel, getDeviceModel, getDeviceRating, rateDevice } from '@/api'
+import { getPostsByModel, getDeviceModel, getDeviceRating, rateDevice, getDeviceModelsByCategory } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -152,6 +190,20 @@ const pendingScore = ref(0)
 const reviewComment = ref('')
 const reviews = ref([])
 const showReviews = ref(false)
+const otherModels = ref([])
+const compareList = ref([])
+const showCompare = ref(false)
+
+const toggleCompare = (m) => {
+  const idx = compareList.value.findIndex(c => c.id === m.id)
+  if (idx >= 0) compareList.value.splice(idx, 1)
+  else if (compareList.value.length < 2) compareList.value.push(m)
+}
+
+const goCompare = () => {
+  const ids = [deviceInfo.value.id, ...compareList.value.map(m => m.id)].join(',')
+  router.push(`/compare?ids=${ids}`)
+}
 
 const { category, brand, model } = route.params
 
@@ -201,14 +253,19 @@ const formatTime = (time) => {
 
 onMounted(async () => {
   try {
-    const [postsRes, deviceRes] = await Promise.all([
+    const [postsRes, deviceRes, modelsRes] = await Promise.all([
       getPostsByModel(category, brand, model),
-      getDeviceModel(category, brand, model)
+      getDeviceModel(category, brand, model),
+      getDeviceModelsByCategory(category)
     ])
     if (postsRes.data.code === 200) posts.value = postsRes.data.data
     if (deviceRes.data.code === 200) {
       deviceInfo.value = deviceRes.data.data
       if (deviceInfo.value?.id) await loadRating(deviceInfo.value.id)
+    }
+    if (modelsRes.data.code === 200) {
+      // 排除当前机型
+      otherModels.value = modelsRes.data.data.filter(m => m.key !== model)
     }
   } catch (e) {
     console.error('加载失败', e)
@@ -274,11 +331,42 @@ onMounted(async () => {
   flex: 1;
 }
 
+.device-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
 .device-name {
   font-size: 22px;
   font-weight: 700;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.compare-trigger-btn {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.9);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.compare-trigger-btn:hover {
+  background: rgba(255,255,255,0.28);
+  border-color: rgba(255,255,255,0.8);
+}
+.compare-trigger-btn.active {
+  background: white;
+  color: #6d28d9;
+  border-color: white;
+  font-weight: 600;
 }
 
 .specs-grid {
@@ -528,4 +616,74 @@ onMounted(async () => {
 .review-star.filled { color: #f59e0b; }
 .review-date { font-size: 12px; color: #94a3b8; margin-left: auto; }
 .review-text { font-size: 14px; color: #475569; line-height: 1.6; margin: 0; }
+
+/* 对比区域 */
+.compare-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255,255,255,0.25);
+}
+.compare-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.compare-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.95);
+}
+.compare-section-hint {
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+}
+.compare-model-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.compare-chip {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.4);
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.9);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.compare-chip:hover:not(:disabled) {
+  background: rgba(255,255,255,0.25);
+  border-color: rgba(255,255,255,0.7);
+}
+.compare-chip.selected {
+  background: white;
+  color: #6d28d9;
+  border-color: white;
+  font-weight: 600;
+}
+.compare-chip:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.compare-go-btn {
+  padding: 8px 20px;
+  background: white;
+  color: #6d28d9;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.compare-go-btn:hover {
+  background: #f5f3ff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
 </style>

@@ -93,9 +93,9 @@ public class UserController {
     public Map<String, Object> login(@RequestBody Map<String, String> loginForm) {
         Map<String, Object> result = new HashMap<>();
         try {
-            String username = loginForm.get("username");
+            String email = loginForm.get("email");
             String password = loginForm.get("password");
-            User user = userService.login(username, password);
+            User user = userService.login(email, password);
             result.put("code", 200);
             result.put("message", "登录成功");
             result.put("data", user);

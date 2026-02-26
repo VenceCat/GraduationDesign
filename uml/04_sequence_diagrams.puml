@@ -1,0 +1,244 @@
+@startuml 用户注册登录时序图
+!theme plain
+skinparam sequenceMessageAlign center
+title 时序图 1 - 用户注册与登录流程
+
+actor 用户 as User
+participant "前端 Vue" as Vue
+participant "UserController" as UC
+participant "UserService" as US
+participant "UserRepository" as UR
+database "MySQL" as DB
+
+== 注册流程 ==
+User -> Vue : 填写注册表单\n(用户名/邮箱/密码)
+Vue -> UC : POST /api/register
+UC -> US : register(user)
+US -> UR : existsByUsername(username)
+UR -> DB : SELECT
+DB --> UR : 结果
+UR --> US : false (不存在)
+US -> UR : existsByEmail(email)
+UR -> DB : SELECT
+DB --> UR : 结果
+UR --> US : false (不存在)
+US -> US : 加密密码 (BCrypt)
+US -> UR : save(user)
+UR -> DB : INSERT INTO users
+DB --> UR : 成功
+UR --> US : 已保存的 User
+US --> UC : User
+UC --> Vue : { code: 200, data: user }
+Vue --> User : 注册成功，跳转登录
+
+== 登录流程 ==
+User -> Vue : 填写用户名/密码
+Vue -> UC : POST /api/login
+UC -> US : login(username, password)
+US -> UR : findByUsername(username)
+UR -> DB : SELECT
+DB --> UR : User 数据
+UR --> US : User
+US -> US : BCrypt 密码比对
+US -> US : 检查 banned 状态
+US --> UC : User (验证成功)
+UC --> Vue : { code: 200, data: user }
+Vue -> Vue : 存储用户信息到 localStorage
+Vue --> User : 登录成功，跳转首页
+@enduml
+
+@startuml 发布帖子时序图
+!theme plain
+skinparam sequenceMessageAlign center
+title 时序图 2 - 发布帖子流程
+
+actor 用户 as User
+participant "前端 Vue" as Vue
+participant "PostController" as PC
+participant "PostService" as PS
+participant "PostRepository" as PR
+database "MySQL" as DB
+
+== 上传图片 ==
+User -> Vue : 选择图片
+Vue -> PC : POST /api/posts/upload-image\n(multipart, max 5MB)
+PC -> PC : 保存文件至 uploads/post-images/
+PC --> Vue : { imageUrl: "/uploads/..." }
+
+== 发布帖子 ==
+User -> Vue : 填写标题/内容/分类\n选择图片
+Vue -> PC : POST /api/posts\n{ title, content, category, subcategory,\n  authorId, authorName, authorAvatar, images }
+PC -> PS : createPost(post)
+PS -> PR : save(post)
+PR -> DB : INSERT INTO posts
+DB --> PR : 成功
+PR --> PS : 已保存的 Post
+PS --> PC : Post
+PC --> Vue : { code: 200, data: post }
+Vue --> User : 发布成功，跳转帖子详情
+@enduml
+
+@startuml 点赞通知时序图
+!theme plain
+skinparam sequenceMessageAlign center
+title 时序图 3 - 点赞帖子与通知推送流程
+
+actor 点赞者 as Liker
+participant "前端 Vue" as Vue
+participant "LikeController" as LC
+participant "LikeService" as LS
+participant "PostLikeRepository" as PLR
+participant "PostRepository" as PR
+participant "NotificationRepository" as NR
+database "MySQL" as DB
+
+Liker -> Vue : 点击点赞按钮
+Vue -> LC : POST /api/likes\n{ postId, userId }
+LC -> LS : likePost(postId, userId)
+LS -> PLR : existsByPostIdAndUserId()
+PLR -> DB : SELECT
+DB --> PLR : false (未点赞)
+LS -> PLR : save(PostLike)
+PLR -> DB : INSERT INTO post_likes
+LS -> PR : findById(postId)
+PR -> DB : SELECT
+DB --> PR : Post
+LS -> PR : save(post.likeCount++)
+PR -> DB : UPDATE posts SET like_count
+LS --> LC : 成功
+
+LC -> PR : findById(postId)
+PR -> DB : SELECT
+DB --> PR : Post (获取 authorId)
+
+alt 点赞者 ≠ 帖子作者
+    LC -> LC : 构建 Notification\n(type="like", userId=authorId,\n actorId=likerId, targetId=postId)
+    LC -> NR : save(notification)
+    NR -> DB : INSERT INTO notifications
+end
+
+LC --> Vue : { code: 200 }
+Vue -> Vue : 更新点赞状态和计数
+Vue --> Liker : 点赞成功
+@enduml
+
+@startuml 评论时序图
+!theme plain
+skinparam sequenceMessageAlign center
+title 时序图 4 - 发表评论与通知流程
+
+actor 评论者 as Commenter
+participant "前端 Vue" as Vue
+participant "CommentController" as CC
+participant "CommentService" as CS
+participant "CommentRepository" as CR
+participant "PostRepository" as PR
+participant "NotificationRepository" as NR
+database "MySQL" as DB
+
+Commenter -> Vue : 输入评论内容\n(可选 parentId 表示回复)
+Vue -> CC : POST /api/comments\n{ postId, content, authorId,\n  parentId (可选) }
+CC -> CS : createComment(comment)
+CS -> CR : save(comment)
+CR -> DB : INSERT INTO comments
+CS -> PR : findById(postId)
+PR -> DB : SELECT
+DB --> PR : Post
+CS -> PR : save(post.commentCount++)
+PR -> DB : UPDATE posts SET comment_count
+CS --> CC : 已保存的 Comment
+
+alt 普通评论 (parentId 为空)
+    CC -> PR : findById(postId) 获取作者
+    note right : type = "comment"
+    CC -> NR : save(Notification for post author)
+    NR -> DB : INSERT INTO notifications
+else 回复评论 (parentId 不为空)
+    CC -> CR : findById(parentId) 获取父评论作者
+    note right : type = "reply"
+    CC -> NR : save(Notification for parent author)
+    NR -> DB : INSERT INTO notifications
+end
+
+CC --> Vue : { code: 200, data: comment }
+Vue -> Vue : 刷新评论列表
+Vue --> Commenter : 评论成功
+@enduml
+
+@startuml 用户关注时序图
+!theme plain
+skinparam sequenceMessageAlign center
+title 时序图 5 - 关注用户与通知流程
+
+actor 关注者 as Follower
+participant "前端 Vue" as Vue
+participant "FollowController" as FC
+participant "UserFollowRepository" as UFR
+participant "NotificationRepository" as NR
+database "MySQL" as DB
+
+Follower -> Vue : 点击关注按钮
+Vue -> FC : POST /api/follow\n{ followerId, followingId }
+FC -> UFR : findByFollowerIdAndFollowingId()
+UFR -> DB : SELECT
+DB --> UFR : null (未关注)
+FC -> UFR : save(UserFollow)
+UFR -> DB : INSERT INTO user_follows
+UFR --> FC : 成功
+
+FC -> FC : 构建 Notification\n(type="follow", userId=followingId,\n actorId=followerId)
+FC -> NR : save(notification)
+NR -> DB : INSERT INTO notifications
+NR --> FC : 成功
+
+FC --> Vue : { code: 200 }
+Vue -> Vue : 更新关注状态
+Vue --> Follower : 关注成功
+@enduml
+
+@startuml 查看帖子详情时序图
+!theme plain
+skinparam sequenceMessageAlign center
+title 时序图 6 - 查看帖子详情流程
+
+actor 用户 as User
+participant "前端 Vue" as Vue
+participant "PostController" as PC
+participant "PostService" as PS
+participant "PostRepository" as PR
+participant "BrowseHistoryService" as BHS
+participant "AiService" as AI
+database "MySQL" as DB
+cloud "ByteDance Ark API" as Ark
+
+User -> Vue : 点击帖子
+Vue -> PC : GET /api/posts/{id}?userId={uid}
+PC -> PS : incrementViewCount(id)
+PS -> PR : findById(id)
+PR -> DB : SELECT
+DB --> PR : Post
+PS -> PR : save(post.viewCount++)
+PR -> DB : UPDATE posts SET view_count
+
+PC -> BHS : record(userId, postId)
+BHS -> BHS : deleteByUserIdAndPostId (去重)
+BHS -> BHS : save(BrowseHistory)
+BHS -> DB : DELETE + INSERT browse_history
+
+PC --> Vue : { code: 200, data: post }
+Vue -> Vue : 渲染帖子内容
+
+== 请求 AI 摘要 (可选) ==
+User -> Vue : 点击"查看 AI 摘要"
+Vue -> PC : GET /api/posts/{id}/summary
+PC -> AI : summarize(title, content)
+AI -> AI : 检查缓存
+alt 缓存未命中
+    AI -> Ark : HTTP 请求\n(model: Doubao, 生成摘要)
+    Ark --> AI : 摘要文本
+    AI -> AI : 写入缓存
+end
+AI --> PC : 摘要文本 (≤100字)
+PC --> Vue : { code: 200, data: summary }
+Vue --> User : 显示 AI 摘要
+@enduml

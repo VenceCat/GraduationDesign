@@ -5,13 +5,49 @@
       <div v-if="announcements.length" class="announcement-box">
         <div class="ann-header">📢 公告栏</div>
         <div class="ann-scroll">
-          <div v-for="a in announcements" :key="a.id" class="announcement-item" :class="{ 'ann-pinned': a.isPinned }">
+          <div
+            v-for="a in announcements" :key="a.id"
+            class="announcement-item" :class="{ 'ann-pinned': a.isPinned }"
+            @click="selectedAnn = a"
+          >
             <span class="ann-tag">{{ a.isPinned ? '📌' : '📢' }}</span>
             <span class="ann-title">{{ a.title }}</span>
             <span class="ann-content">{{ a.content }}</span>
+            <span class="ann-view-hint">查看 ›</span>
           </div>
         </div>
       </div>
+
+      <!-- 公告详情弹窗 -->
+      <transition name="ann-modal">
+        <div v-if="selectedAnn" class="ann-modal-mask" @click.self="selectedAnn = null">
+          <div class="ann-modal-box">
+            <div class="ann-modal-header">
+              <span class="ann-modal-icon">{{ selectedAnn.isPinned ? '📌' : '📢' }}</span>
+              <span class="ann-modal-title">{{ selectedAnn.title }}</span>
+              <button class="ann-modal-close" @click="selectedAnn = null">✕</button>
+            </div>
+            <div class="ann-modal-body">{{ selectedAnn.content }}</div>
+            <div class="ann-modal-footer">
+              <span v-if="selectedAnn.isPinned" class="ann-modal-pin-badge">置顶公告</span>
+              <span class="ann-modal-time">{{ formatAnnTime(selectedAnn.createdAt) }}</span>
+            </div>
+          </div>
+        </div>
+      </transition>
+
+      <!-- 新公告提示小窗 -->
+      <transition name="ann-popup">
+        <div v-if="newAnnPopup" class="ann-popup">
+          <div class="ann-popup-header">
+            <span>📢 新公告</span>
+            <button class="ann-popup-close" @click="dismissNewAnn">✕</button>
+          </div>
+          <div class="ann-popup-title">{{ newAnnPopup.title }}</div>
+          <div class="ann-popup-preview">{{ newAnnPopup.content }}</div>
+          <button class="ann-popup-btn" @click="openNewAnn">查看详情</button>
+        </div>
+      </transition>
       <div class="content-layout">
       <main class="main-area">
         <!-- 顶部操作栏：增加粘性定位和玻璃拟态 -->
@@ -104,14 +140,16 @@
           <div v-if="!hotTop5.length" class="sidebar-empty">暂无数据</div>
         </div>
 
-        <!-- 分类快速导航 -->
+        <!-- 今日话题 -->
         <div class="sidebar-card">
-          <div class="sidebar-title">📂 分类导航</div>
-          <div class="cat-nav-grid">
-            <div v-for="cat in sidebarCategories" :key="cat.id" class="cat-nav-item" @click="$router.push('/category/' + cat.id)">
-              <span class="cat-nav-icon">{{ cat.icon }}</span>
-              <span class="cat-nav-name">{{ cat.name }}</span>
-            </div>
+          <div class="sidebar-title">🏷️ 今日话题</div>
+          <div v-if="hotTopics.length === 0" class="topic-empty">暂无话题数据</div>
+          <div v-else class="topic-tags">
+            <span
+              v-for="t in hotTopics" :key="t.name"
+              class="topic-tag"
+              @click="router.push(`/category/${t.category}`)"
+            >{{ t.name }}<span class="topic-count">{{ t.count }}</span></span>
           </div>
         </div>
 
@@ -145,6 +183,8 @@ const posts = ref([])
 const announcements = ref([])
 const hotToday = ref([])
 const topRated = ref([])
+const selectedAnn = ref(null)
+const newAnnPopup = ref(null)
 
 // 常量
 const defaultAvatar = ref('https://api.dicebear.com/7.x/avataaars/svg?seed=default')
@@ -166,13 +206,19 @@ const categoryColors = {
   default: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
 }
 
-const sidebarCategories = [
-  { id: 'phone', name: '手机数码', icon: '📱' },
-  { id: 'laptop', name: '笔记本', icon: '💻' },
-  { id: 'camera', name: '摄影', icon: '📷' },
-  { id: 'audio', name: '音频', icon: '🎧' },
-  { id: 'smart', name: '智能穿戴', icon: '⌚' }
-]
+const hotTopics = computed(() => {
+  const freq = {}
+  posts.value.forEach(p => {
+    if (!p.subcategoryName && !p.categoryName) return
+    const key = p.subcategoryName || p.categoryName
+    const cat = p.category
+    if (!freq[key]) freq[key] = { name: key, category: cat, count: 0 }
+    freq[key].count++
+  })
+  return Object.values(freq)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10)
+})
 
 const hotTop5 = computed(() => {
   return [...posts.value]
@@ -251,10 +297,38 @@ const formatNumber = (num) => {
   return num
 }
 
+const formatAnnTime = (t) => {
+  if (!t) return ''
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
+}
+
+const dismissNewAnn = () => {
+  if (newAnnPopup.value) {
+    localStorage.setItem('lastSeenAnnId', String(newAnnPopup.value.id))
+  }
+  newAnnPopup.value = null
+}
+
+const openNewAnn = () => {
+  selectedAnn.value = newAnnPopup.value
+  dismissNewAnn()
+}
+
 // 生命周期
 onMounted(() => {
   loadPosts()
-  getAnnouncements().then(r => { if (r.data.code === 200) announcements.value = r.data.data }).catch(() => {})
+  getAnnouncements().then(r => {
+    if (r.data.code === 200) {
+      announcements.value = r.data.data
+      const lastId = parseInt(localStorage.getItem('lastSeenAnnId') || '0')
+      const unseen = r.data.data.filter(a => a.id > lastId)
+      if (unseen.length > 0) {
+        // 优先展示置顶的，否则取最新的
+        newAnnPopup.value = unseen.find(a => a.isPinned) || unseen[0]
+      }
+    }
+  }).catch(() => {})
   getHotToday().then(r => { if (r.data.code === 200) hotToday.value = r.data.data }).catch(() => {})
   getTopRated().then(r => { if (r.data.code === 200) topRated.value = r.data.data }).catch(() => {})
 })
@@ -363,32 +437,19 @@ onMounted(() => {
   padding: 8px 0;
 }
 
-.cat-nav-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+.topic-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.topic-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; background: #f1f5f9; border-radius: 20px;
+  font-size: 12px; color: #475569; cursor: pointer; transition: all 0.15s;
 }
-
-.cat-nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 4px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.2s;
+.topic-tag:hover { background: #eff6ff; color: #2563eb; }
+.topic-count {
+  font-size: 11px; color: #94a3b8;
+  background: #e2e8f0; border-radius: 10px;
+  padding: 0 5px; line-height: 16px;
 }
-
-.cat-nav-item:hover { background: #f1f5f9; }
-
-.cat-nav-icon { font-size: 20px; }
-
-.cat-nav-name {
-  font-size: 11px;
-  color: #475569;
-  font-weight: 500;
-}
+.topic-empty { font-size: 13px; color: #94a3b8; }
 
 .stat-row {
   display: flex;
@@ -848,6 +909,105 @@ onMounted(() => {
 .ann-tag { flex-shrink: 0; font-size: 13px; }
 .ann-title { font-weight: 600; flex-shrink: 0; }
 .ann-content { color: #3b82f6; }
+
+.ann-view-hint {
+  margin-left: auto; flex-shrink: 0;
+  font-size: 12px; color: #93c5fd; opacity: 0;
+  transition: opacity 0.15s;
+}
+.announcement-item { cursor: pointer; }
+.announcement-item:hover .ann-view-hint { opacity: 1; }
+.announcement-item:hover { background: rgba(219,234,254,0.3); }
+
+/* 公告详情弹窗 */
+.ann-modal-mask {
+  position: fixed; inset: 0; z-index: 3000;
+  background: rgba(0,0,0,0.45);
+  display: flex; align-items: center; justify-content: center;
+}
+.ann-modal-box {
+  background: white; border-radius: 14px;
+  width: 480px; max-width: 90vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  overflow: hidden;
+}
+.ann-modal-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.ann-modal-icon { font-size: 18px; flex-shrink: 0; }
+.ann-modal-title {
+  flex: 1; font-size: 16px; font-weight: 700; color: #1e293b;
+  line-height: 1.4;
+}
+.ann-modal-close {
+  background: none; border: none; font-size: 16px;
+  color: #94a3b8; cursor: pointer; padding: 2px 6px;
+  border-radius: 4px; transition: background 0.15s;
+}
+.ann-modal-close:hover { background: #f1f5f9; color: #475569; }
+.ann-modal-body {
+  padding: 16px 20px; font-size: 14px; color: #374151;
+  line-height: 1.8; white-space: pre-wrap;
+  max-height: 300px; overflow-y: auto;
+}
+.ann-modal-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px; background: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+}
+.ann-modal-pin-badge {
+  font-size: 11px; font-weight: 600; color: #92400e;
+  background: #fef3c7; border-radius: 4px; padding: 2px 8px;
+}
+.ann-modal-time { font-size: 12px; color: #94a3b8; }
+
+.ann-modal-enter-active, .ann-modal-leave-active { transition: opacity 0.2s; }
+.ann-modal-enter-from, .ann-modal-leave-to { opacity: 0; }
+.ann-modal-enter-active .ann-modal-box,
+.ann-modal-leave-active .ann-modal-box { transition: transform 0.2s; }
+.ann-modal-enter-from .ann-modal-box,
+.ann-modal-leave-to .ann-modal-box { transform: scale(0.92); }
+
+/* 新公告提示小窗 */
+.ann-popup {
+  position: fixed; bottom: 24px; right: 24px; z-index: 2500;
+  width: 300px; background: white; border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05);
+  overflow: hidden;
+}
+.ann-popup-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px 8px;
+  background: #1e40af; color: white; font-size: 13px; font-weight: 600;
+}
+.ann-popup-close {
+  background: none; border: none; color: rgba(255,255,255,0.7);
+  cursor: pointer; font-size: 14px; padding: 0 2px;
+}
+.ann-popup-close:hover { color: white; }
+.ann-popup-title {
+  padding: 10px 14px 4px; font-size: 14px; font-weight: 600;
+  color: #1e293b; line-height: 1.4;
+}
+.ann-popup-preview {
+  padding: 0 14px 10px; font-size: 12px; color: #64748b;
+  line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ann-popup-btn {
+  display: block; width: calc(100% - 28px); margin: 0 14px 12px;
+  padding: 7px; background: #eff6ff; color: #2563eb;
+  border: 1px solid #bfdbfe; border-radius: 6px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: background 0.15s;
+}
+.ann-popup-btn:hover { background: #dbeafe; }
+
+.ann-popup-enter-active, .ann-popup-leave-active { transition: opacity 0.3s, transform 0.3s; }
+.ann-popup-enter-from, .ann-popup-leave-to { opacity: 0; transform: translateY(16px); }
 
 .sidebar-more {
   margin-top: 10px;

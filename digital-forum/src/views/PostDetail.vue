@@ -8,8 +8,8 @@
       <div v-else-if="!post" class="not-found">
         帖子不存在或已被删除
         <div class="back-btn-wrapper" style="margin-top: 24px;">
-          <button class="back-btn" @click="$router.push('/')">
-            ← 返回首页
+          <button class="back-btn" @click="goBack">
+            ← 返回
           </button>
         </div>
       </div>
@@ -17,8 +17,8 @@
       <template v-else>
         <!-- 返回按钮：现在放在帖子卡片上方 -->
         <div class="back-btn-wrapper back-btn-top">
-          <button class="back-btn" @click="$router.push('/')">
-            ← 返回首页
+          <button class="back-btn" @click="goBack">
+            ← 返回
           </button>
         </div>
 
@@ -732,6 +732,14 @@ export default {
       const parent = this.comments.find(c => c.id === parentId)
       return parent ? parent.authorName : ''
     },
+    goBack() {
+      if (window.history.state?.back) {
+        this.$router.go(-1)
+      } else {
+        this.$router.push('/')
+      }
+    },
+
     onUserUpdated() { this._tick++ },
 
     async loadAiSummary() {

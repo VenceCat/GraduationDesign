@@ -11,8 +11,8 @@
 
       <el-form @submit.prevent="handleLogin" :model="form">
         <div class="form-group">
-          <label>用户名</label>
-          <el-input v-model="form.username" placeholder="请输入用户名" size="large" />
+          <label>邮箱</label>
+          <el-input v-model="form.email" placeholder="请输入邮箱" size="large" />
         </div>
 
         <div class="form-group">
@@ -40,7 +40,7 @@ export default {
   data() {
     return {
       form: {
-        username: '',
+        email: '',
         password: ''
       },
       loading: false,

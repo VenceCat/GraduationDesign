@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface DeviceModelRepository extends JpaRepository<DeviceModel, Long> {
     List<DeviceModel> findByCategoryAndBrand(String category, String brand);
     Optional<DeviceModel> findByCategoryAndBrandAndModelKey(String category, String brand, String modelKey);
+    List<DeviceModel> findByCategory(String category);
 }

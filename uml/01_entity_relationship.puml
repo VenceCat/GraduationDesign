@@ -1,0 +1,225 @@
+@startuml ER实体关系图
+!theme plain
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam classFontSize 13
+skinparam class {
+    BackgroundColor #FEFEFE
+    BorderColor #555555
+    ArrowColor #555555
+}
+title 数字论坛系统 - 实体关系图
+
+' ===== 核心实体 =====
+class User {
+    + id: Long <<PK>>
+    --
+    + username: String
+    + email: String
+    + password: String
+    + avatar: String
+    + banned: Boolean
+    + createdAt: LocalDateTime
+}
+
+class Post {
+    + id: Long <<PK>>
+    --
+    + title: String
+    + content: Text
+    + category: String
+    + categoryName: String
+    + subcategory: String
+    + authorId: Long <<FK>>
+    + authorName: String
+    + authorAvatar: String
+    + viewCount: Integer
+    + likeCount: Integer
+    + commentCount: Integer
+    + images: Text
+    + model: String
+    + pinned: Boolean
+    + createdAt: LocalDateTime
+    + updatedAt: LocalDateTime
+}
+
+class Comment {
+    + id: Long <<PK>>
+    --
+    + postId: Long <<FK>>
+    + content: Text
+    + authorId: Long <<FK>>
+    + authorName: String
+    + authorAvatar: String
+    + parentId: Long
+    + likeCount: Integer
+    + createdAt: LocalDateTime
+}
+
+' ===== 互动实体 =====
+class PostLike {
+    + id: Long <<PK>>
+    --
+    + postId: Long <<FK>>
+    + userId: Long <<FK>>
+    + createdAt: LocalDateTime
+}
+
+class PostFavorite {
+    + id: Long <<PK>>
+    --
+    + postId: Long <<FK>>
+    + userId: Long <<FK>>
+    + createdAt: LocalDateTime
+}
+
+class CommentLike {
+    + id: Long <<PK>>
+    --
+    + commentId: Long <<FK>>
+    + userId: Long <<FK>>
+}
+
+class BrowseHistory {
+    + id: Long <<PK>>
+    --
+    + userId: Long <<FK>>
+    + postId: Long <<FK>>
+    + viewedAt: LocalDateTime
+}
+
+' ===== 社交实体 =====
+class UserFollow {
+    + id: Long <<PK>>
+    --
+    + followerId: Long <<FK>>
+    + followingId: Long <<FK>>
+    + createdAt: LocalDateTime
+}
+
+class Message {
+    + id: Long <<PK>>
+    --
+    + senderId: Long <<FK>>
+    + receiverId: Long <<FK>>
+    + content: String
+    + isRead: Boolean
+    + createdAt: LocalDateTime
+}
+
+class Notification {
+    + id: Long <<PK>>
+    --
+    + userId: Long <<FK>>
+    + type: String
+    + actorId: Long
+    + actorName: String
+    + actorAvatar: String
+    + targetId: Long
+    + targetTitle: String
+    + isRead: Boolean
+    + createdAt: LocalDateTime
+}
+
+' ===== 管理实体 =====
+class Report {
+    + id: Long <<PK>>
+    --
+    + reporterId: Long <<FK>>
+    + reporterName: String
+    + targetType: String
+    + targetId: Long
+    + reason: String
+    + status: String
+    + createdAt: LocalDateTime
+}
+
+class Announcement {
+    + id: Long <<PK>>
+    --
+    + title: String
+    + content: Text
+    + isPinned: Boolean
+    + createdAt: LocalDateTime
+}
+
+class AccessLog {
+    + id: Long <<PK>>
+    --
+    + path: String
+    + method: String
+    + ip: String
+    + userId: Long
+    + statusCode: Integer
+    + durationMs: Long
+    + isPageView: Boolean
+    + createdAt: LocalDateTime
+}
+
+' ===== 设备实体 =====
+class DeviceModel {
+    + id: Long <<PK>>
+    --
+    + category: String
+    + brand: String
+    + modelKey: String
+    + modelName: String
+    + imageUrl: String
+}
+
+class DeviceSpec {
+    + id: Long <<PK>>
+    --
+    + modelId: Long <<FK>>
+    + specKey: String
+    + specValue: String
+    + sortOrder: Integer
+}
+
+class DeviceRating {
+    + id: Long <<PK>>
+    --
+    + deviceId: Long <<FK>>
+    + userId: Long <<FK>>
+    + score: Integer
+    + comment: Text
+    + createdAt: LocalDateTime
+}
+
+' ===== 分类实体 =====
+class Subcategory {
+    + id: Long <<PK>>
+    --
+    + categoryId: String
+    + subKey: String
+    + name: String
+    + imageUrl: String
+}
+
+' ===== 关系定义 =====
+User "1" --o{ "N" Post : "发布"
+User "1" --o{ "N" Comment : "发表"
+User "1" --o{ "N" PostLike : "点赞"
+User "1" --o{ "N" PostFavorite : "收藏"
+User "1" --o{ "N" CommentLike : "点赞评论"
+User "1" --o{ "N" BrowseHistory : "浏览"
+User "1" --o{ "N" Message : "发送 (sender)"
+User "1" --o{ "N" Message : "接收 (receiver)"
+User "1" --o{ "N" Notification : "接收通知"
+User "1" --o{ "N" Report : "举报"
+User "1" --o{ "N" DeviceRating : "评分"
+User "1" --o{ "N" UserFollow : "关注 (follower)"
+User "1" --o{ "N" UserFollow : "被关注 (following)"
+
+Post "1" --o{ "N" Comment : "包含"
+Post "1" --o{ "N" PostLike : "被点赞"
+Post "1" --o{ "N" PostFavorite : "被收藏"
+Post "1" --o{ "N" BrowseHistory : "被浏览"
+
+Comment "1" --o{ "N" CommentLike : "被点赞"
+Comment "1" --o{ "N" Comment : "子评论 (parentId)"
+
+DeviceModel "1" --o{ "N" DeviceSpec : "拥有规格"
+DeviceModel "1" --o{ "N" DeviceRating : "被评分"
+
+@enduml

@@ -17,6 +17,17 @@ public class DeviceModelService {
     @Autowired private DeviceModelRepository deviceModelRepository;
     @Autowired private DeviceSpecRepository deviceSpecRepository;
 
+    public List<Map<String, Object>> getModelsByCategory(String category) {
+        return deviceModelRepository.findByCategory(category).stream().map(m -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("id", m.getId());
+            map.put("key", m.getModelKey());
+            map.put("name", m.getModelName());
+            map.put("imageUrl", m.getImageUrl() != null ? m.getImageUrl() : "");
+            return map;
+        }).collect(Collectors.toList());
+    }
+
     public List<Map<String, Object>> getModels(String category, String brand) {
         return deviceModelRepository.findByCategoryAndBrand(category, brand).stream().map(m -> {
             Map<String, Object> map = new LinkedHashMap<>();

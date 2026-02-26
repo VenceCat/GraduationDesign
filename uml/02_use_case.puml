@@ -1,0 +1,143 @@
+@startuml 用例图
+!theme plain
+skinparam actorStyle awesome
+skinparam usecaseFontSize 12
+skinparam packageStyle rectangle
+title 数字论坛系统 - 用例图
+
+left to right direction
+
+actor "游客" as Guest
+actor "注册用户" as User
+actor "管理员" as Admin
+
+User --|> Guest
+Admin --|> User
+
+rectangle "数字论坛系统" {
+
+    package "账户管理" {
+        usecase "注册账号" as UC_Register
+        usecase "登录系统" as UC_Login
+        usecase "查看个人主页" as UC_Profile
+        usecase "修改个人信息" as UC_EditProfile
+        usecase "修改密码" as UC_ChangePass
+        usecase "上传头像" as UC_UploadAvatar
+    }
+
+    package "帖子功能" {
+        usecase "浏览帖子列表" as UC_BrowsePosts
+        usecase "浏览分类帖子" as UC_BrowseCategory
+        usecase "搜索帖子" as UC_Search
+        usecase "查看帖子详情" as UC_ViewPost
+        usecase "发布帖子" as UC_CreatePost
+        usecase "编辑帖子" as UC_EditPost
+        usecase "删除帖子" as UC_DeletePost
+        usecase "上传帖子图片" as UC_UploadImage
+        usecase "查看热门帖子" as UC_HotPosts
+        usecase "获取 AI 摘要" as UC_AISummary
+    }
+
+    package "互动功能" {
+        usecase "点赞帖子" as UC_LikePost
+        usecase "收藏帖子" as UC_Favorite
+        usecase "发表评论" as UC_Comment
+        usecase "回复评论" as UC_Reply
+        usecase "点赞评论" as UC_LikeComment
+        usecase "查看浏览历史" as UC_History
+    }
+
+    package "社交功能" {
+        usecase "关注用户" as UC_Follow
+        usecase "取消关注" as UC_Unfollow
+        usecase "查看关注列表" as UC_FollowList
+        usecase "查看粉丝列表" as UC_FollowerList
+        usecase "发送私信" as UC_Message
+        usecase "查看会话列表" as UC_Conversations
+        usecase "查看通知" as UC_Notifications
+        usecase "查看关注动态" as UC_FollowFeed
+    }
+
+    package "设备功能" {
+        usecase "浏览设备型号" as UC_BrowseDevice
+        usecase "查看设备规格" as UC_DeviceSpec
+        usecase "对比设备" as UC_CompareDevice
+        usecase "评分设备" as UC_RateDevice
+        usecase "查看评分榜" as UC_Leaderboard
+    }
+
+    package "举报功能" {
+        usecase "举报帖子/评论/用户" as UC_Report
+    }
+
+    package "管理员功能" {
+        usecase "查看统计数据" as UC_Stats
+        usecase "查看访问日志" as UC_Logs
+        usecase "异常检测" as UC_Anomaly
+        usecase "管理用户 (封禁/解封)" as UC_ManageUser
+        usecase "管理帖子 (删除/置顶)" as UC_ManagePost
+        usecase "管理评论" as UC_ManageComment
+        usecase "处理举报" as UC_ManageReport
+        usecase "发布公告" as UC_Announcement
+        usecase "管理分类" as UC_ManageCategory
+        usecase "管理设备型号" as UC_ManageDevice
+    }
+}
+
+' 游客
+Guest --> UC_BrowsePosts
+Guest --> UC_BrowseCategory
+Guest --> UC_Search
+Guest --> UC_ViewPost
+Guest --> UC_HotPosts
+Guest --> UC_BrowseDevice
+Guest --> UC_DeviceSpec
+Guest --> UC_CompareDevice
+Guest --> UC_Leaderboard
+Guest --> UC_Register
+Guest --> UC_Login
+
+' 注册用户 (额外权限)
+User --> UC_Profile
+User --> UC_EditProfile
+User --> UC_ChangePass
+User --> UC_UploadAvatar
+User --> UC_CreatePost
+User --> UC_EditPost
+User --> UC_DeletePost
+User --> UC_UploadImage
+User --> UC_AISummary
+User --> UC_LikePost
+User --> UC_Favorite
+User --> UC_Comment
+User --> UC_Reply
+User --> UC_LikeComment
+User --> UC_History
+User --> UC_Follow
+User --> UC_Unfollow
+User --> UC_FollowList
+User --> UC_FollowerList
+User --> UC_Message
+User --> UC_Conversations
+User --> UC_Notifications
+User --> UC_FollowFeed
+User --> UC_RateDevice
+User --> UC_Report
+
+' 管理员 (额外权限)
+Admin --> UC_Stats
+Admin --> UC_Logs
+Admin --> UC_Anomaly
+Admin --> UC_ManageUser
+Admin --> UC_ManagePost
+Admin --> UC_ManageComment
+Admin --> UC_ManageReport
+Admin --> UC_Announcement
+Admin --> UC_ManageCategory
+Admin --> UC_ManageDevice
+
+' include 关系
+UC_CreatePost ..> UC_UploadImage : <<include>>
+UC_AISummary ..> UC_ViewPost : <<extend>>
+
+@enduml

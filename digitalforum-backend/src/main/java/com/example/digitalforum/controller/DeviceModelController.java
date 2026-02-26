@@ -30,6 +30,11 @@ public class DeviceModelController {
             .orElse(false);
     }
 
+    @GetMapping("/api/devices/{category}")
+    public ResponseEntity<?> getModelsByCategory(@PathVariable String category) {
+        return ResponseEntity.ok(Map.of("code", 200, "data", deviceModelService.getModelsByCategory(category)));
+    }
+
     @GetMapping("/api/devices/{category}/{brand}")
     public ResponseEntity<?> getModels(@PathVariable String category, @PathVariable String brand) {
         return ResponseEntity.ok(Map.of("code", 200, "data", deviceModelService.getModels(category, brand)));

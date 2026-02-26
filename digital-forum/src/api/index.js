@@ -238,6 +238,10 @@ export function changePassword(data) {
 }
 
 // ========== 设备型号相关 ==========
+export function getDeviceModelsByCategory(category) {
+    return api.get(`/devices/${category}`)
+}
+
 export function getDeviceModels(category, brand) {
     return api.get(`/devices/${category}/${brand}`)
 }
